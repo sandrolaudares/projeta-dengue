@@ -6,7 +6,8 @@ import { useQueryState, parseAsString } from 'nuqs';
 import {
   Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid,
 } from 'recharts';
-import { DengueMap } from '@/components/Map/DengueMap';
+import { DengueMap, CNES_COLORS } from '@/components/Map/DengueMap';
+import type { CnesLabels } from '@/components/Map/DengueMap';
 import { BottomSheet, MapIconButton } from '@/components/mobile/BottomSheet';
 import {
   RISK_COLOR, defaultMetricForTab, viewMetrics,
@@ -58,6 +59,9 @@ export function ProjetaApp() {
   const [open, setOpen] = useState(false);
   const [sub, setSub] = useState('resumo');
   const [cmp, setCmp] = useState<string>('');
+  const [cnesOn, setCnesOn] = useState(true);
+  const [cnesInfo, setCnesInfo] = useState<{ codigo: string; count: number } | null>(null);
+  const [cnesMeta, setCnesMeta] = useState<{ competencia?: string } | null>(null);
   const [cmpDetail, setCmpDetail] = useState<Serie | null>(null);
   const [qMin, setQMin] = useState('');
   const [qMax, setQMax] = useState('');
@@ -66,6 +70,9 @@ export function ProjetaApp() {
   const [priceKit, setPriceKit] = useState('');
   const [cover, setCover] = useState(0.8);
   const [esgotoExtra, setEsgotoExtra] = useState(0);
+  useEffect(() => {
+    fetch('/data/cnes/meta.json').then((r) => (r.ok ? r.json() : null)).then(setCnesMeta).catch(() => setCnesMeta(null));
+  }, []);
   useEffect(() => {
     fetch('/data/municipios.json').then((r) => r.json()).then(setList).catch(() => setList([]));
     fetch('/data/metadata.json').then((r) => r.json()).then(setMeta).catch(() => setMeta(null));
@@ -93,6 +100,19 @@ export function ProjetaApp() {
   const mapScenario = ((cenario === 'otimista' || cenario === 'critico') ? cenario : 'base') as ScenarioId;
   const mapLevel = ((nivel === 'regiao' || nivel === 'macro') ? nivel : 'municipio') as MapLevel;
   const active = (tab || 'panorama') as Tab;
+  const cnesLabels: CnesLabels = {
+    cnes: t('cnes.popup.cnes'),
+    type: t('cnes.popup.type'),
+    neighborhood: t('cnes.popup.neighborhood'),
+    ownership: t('cnes.popup.ownership'),
+    categories: Object.fromEntries(['atencao_basica', 'urgencia', 'hospital', 'laboratorio', 'especialidades', 'saude_mental', 'farmacia', 'vacinacao', 'hemocentro', 'promocao_saude'].map((k) => [k, t(`cnes.cat.${k}`)])),
+    owners: Object.fromEntries(['publica', 'empresarial', 'sem_fins_lucrativos', 'pessoa_fisica'].map((k) => [k, t(`cnes.owner.${k}`)])),
+  };
+  const competencia = cnesMeta?.competencia ? `${cnesMeta.competencia.slice(4, 6)}/${cnesMeta.competencia.slice(0, 4)}` : '';
+  const munName = (detail && detail.codigo === mun ? detail.nome : (list || []).find((m) => m.codigo === mun)?.nome) || '';
+  const cnesCountText = !mun ? '' : cnesInfo && cnesInfo.codigo === mun
+    ? (cnesInfo.count > 0 ? t('cnes.count', { count: cnesInfo.count, nome: munName }) : t('cnes.none', { nome: munName }))
+    : '…';
   const mapMetric = ((ind === 'risco' || ind === 'inc' || ind === 'casos' || ind === 'internacoes' || ind === 'vulnerabilidade')
     ? ind
     : defaultMetricForTab(active)) as MapMetric;
@@ -343,6 +363,9 @@ export function ProjetaApp() {
               macro={macro}
               selectedMunicipality={mun}
               allowedCodes={consultaCodes}
+              cnesVisible={cnesOn}
+              cnesLabels={cnesLabels}
+              onCnesLoaded={setCnesInfo}
               onFeatureClick={(info) => {
                 setMobilePanel(null);
                 if (info.level === 'municipio' && info.codigo) setMun(info.codigo);
@@ -352,7 +375,21 @@ export function ProjetaApp() {
             />
           )}
           {active !== 'metodologia' && (
-            <div className="hidden md:block absolute bottom-4 left-4 bg-white rounded-lg shadow p-3 text-sm max-w-xs z-10 pointer-events-none">
+            <div className="hidden md:flex flex-col gap-2 absolute bottom-4 left-4 max-w-xs z-10 pointer-events-none">
+              {mun && (
+                <div className="bg-white rounded-lg shadow p-3 text-sm pointer-events-auto" data-testid="cnes-legend">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold">{t('cnes.title')}</span>
+                    <button type="button" className="text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-50" onClick={() => setCnesOn((v) => !v)} aria-pressed={cnesOn} aria-label={t('cnes.toggle')} data-testid="cnes-toggle">
+                      {cnesOn ? t('cnes.hide') : t('cnes.show')}
+                    </button>
+                  </div>
+                  <CnesKey t={t} />
+                  <p className="text-xs text-gray-600 mt-1" data-testid="cnes-count">{cnesCountText}</p>
+                  <p className="text-[11px] text-gray-500 mt-0.5">{t('cnes.source', { competencia })}</p>
+                </div>
+              )}
+              <div className={`${mun ? 'bg-white/90' : 'bg-white'} rounded-lg shadow p-3 text-sm pointer-events-none`}>
               <div className="font-semibold mb-1">{t(`legend.title_${mapMetric}`)}</div>
               {mapMetric === 'risco' || mapMetric === 'inc' ? (
                 (['baixo', 'moderado', 'alto', 'muito_alto', 'sem_dado'] as const).map((k) => (
@@ -361,7 +398,18 @@ export function ProjetaApp() {
               ) : (
                 <p className="text-xs text-gray-600">{t(`legend.scale_${mapMetric}`)}</p>
               )}
-              <p className="text-xs text-gray-500 mt-1">{mapHorizon === '3m' ? t('legend.hint') : t('legend.hintScenario')}</p>
+              {!mun && <p className="text-xs text-gray-500 mt-1">{mapHorizon === '3m' ? t('legend.hint') : t('legend.hintScenario')}</p>}
+              </div>
+            </div>
+          )}
+          {active !== 'metodologia' && mun && (
+            <div
+              className="md:hidden absolute z-10 left-3 bg-white/95 shadow-lg rounded-xl px-3 py-2 text-xs max-w-[calc(100%-5.5rem)]"
+              style={{ bottom: 'calc(42vh + 0.5rem)' }}
+              data-testid="mobile-cnes-legend"
+            >
+              <CnesKey t={t} compact />
+              <p className="text-gray-600 mt-0.5">{cnesCountText}</p>
             </div>
           )}
           {active !== 'metodologia' && (
@@ -395,6 +443,9 @@ export function ProjetaApp() {
               </MapIconButton>
               <MapIconButton label={t('ui.legend')} active={mobilePanel === 'legend'} onClick={() => togglePanel('legend')} testId="mobile-btn-legend">
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" d="M5 7h14M5 12h14M5 17h10" /></svg>
+              </MapIconButton>
+              <MapIconButton label={cnesOn ? `${t('cnes.hide')} · ${t('cnes.title')}` : `${t('cnes.show')} · ${t('cnes.title')}`} active={cnesOn} onClick={() => setCnesOn((v) => !v)} testId="mobile-btn-cnes">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" d="M12 5v14M5 12h14" /><rect x="3" y="3" width="18" height="18" rx="3" /></svg>
               </MapIconButton>
               <MapIconButton label={t('ui.info')} active={mobilePanel === 'info'} onClick={() => togglePanel('info')} testId="mobile-btn-info">
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path strokeLinecap="round" d="M12 11v6M12 8h.01" /></svg>
@@ -491,6 +542,15 @@ export function ProjetaApp() {
             <p className="text-gray-600">{t(`legend.scale_${mapMetric}`)}</p>
           )}
           <p className="text-xs text-gray-500">{mapHorizon === '3m' ? t('legend.hint') : t('legend.hintScenario')}</p>
+          <div className="border-t pt-2 space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold">{t('cnes.title')}</span>
+              <button type="button" className="min-h-11 px-3 rounded-lg border border-gray-300 text-sm" onClick={() => setCnesOn((v) => !v)} aria-pressed={cnesOn} data-testid="mobile-cnes-toggle">{cnesOn ? t('cnes.hide') : t('cnes.show')}</button>
+            </div>
+            <CnesKey t={t} />
+            {mun && <p className="text-gray-600">{cnesCountText}</p>}
+            <p className="text-xs text-gray-500">{t('cnes.source', { competencia })}</p>
+          </div>
         </div>
       </BottomSheet>
       <BottomSheet open={mobilePanel === 'info'} title={t('ui.info')} onClose={() => setMobilePanel(null)} closeLabel={t('ui.close')} testId="mobile-info-sheet">
@@ -506,6 +566,25 @@ export function ProjetaApp() {
   );
 }
 
+function CnesKey({ t, compact }: { t: (k: string) => string; compact?: boolean }) {
+  const items = [
+    ['ubs', CNES_COLORS.ubs],
+    ['hospital', CNES_COLORS.hospital],
+    ['upa', CNES_COLORS.upa],
+    ['other', CNES_COLORS.other],
+  ] as const;
+  return (
+    <ul className={compact ? 'flex flex-wrap gap-x-3 gap-y-0.5' : 'mt-1 space-y-0.5'} data-testid="cnes-key">
+      {items.map(([k, c]) => (
+        <li key={k} className="flex items-center gap-1.5">
+          <span className="inline-block w-3 h-3 rounded-full border border-slate-800 shrink-0" style={{ background: c }} />
+          <span>{t(`cnes.${k}`)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function MunPanel(props: any) {
   const { detail, t, fmt, sub, setSub, onClose, horizon, sens, doses, kits, hosp, priceDose, setPriceDose, priceKit, setPriceKit, cover, setCover, esgotoExtra, setEsgotoExtra, assumptions, locale } = props;
   if (!detail) return <aside className="absolute right-0 top-0 h-full w-full md:w-96 bg-white shadow-xl p-4 max-md:top-auto max-md:max-h-[85vh] max-md:rounded-t-2xl">…</aside>;
@@ -517,7 +596,7 @@ function MunPanel(props: any) {
     ...detail.projecao.map((p: any) => ({ x: `${p.ano}-${String(p.mes).padStart(2, '0')}`, casos: null, inf: p.p50, sup: p.p975 })),
   ];
   return (
-    <aside className="absolute right-0 top-0 bottom-0 md:bottom-auto md:h-full w-full md:w-[26rem] bg-white shadow-2xl border-l z-30 flex flex-col max-h-[85vh] md:max-h-none max-md:top-auto max-md:rounded-t-2xl" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <aside className="absolute right-0 top-0 bottom-0 md:bottom-auto md:h-full w-full md:w-[26rem] bg-white shadow-2xl border-l z-30 flex flex-col max-md:h-[42vh] max-h-[85vh] md:max-h-none max-md:top-auto max-md:rounded-t-2xl" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="p-3 border-b">
         <div className="flex justify-between gap-2">
           <div>

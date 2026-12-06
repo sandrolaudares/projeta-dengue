@@ -180,6 +180,44 @@
     "close": "Close",
     "tabs": "Sections",
     "expandLegend": "Open legend",
-    "collapseLegend": "Collapse legend"
+    "collapseLegend": "Collapse legend",
+    "cnes": "Facilities"
+  },
+  "cnes": {
+    "title": "Health facilities",
+    "toggle": "Show health facilities",
+    "show": "Show",
+    "hide": "Hide",
+    "ubs": "Primary care unit (UBS)",
+    "hospital": "Hospital",
+    "upa": "Emergency care (UPA)",
+    "other": "Other facilities",
+    "count": "{count} in {nome}",
+    "none": "No facilities with coordinates in {nome}",
+    "source": "Source: CNES/DATASUS, via WebGIS SUS-MG (reference month {competencia}).",
+    "popup": {
+      "cnes": "CNES",
+      "type": "Type",
+      "neighborhood": "Neighborhood",
+      "ownership": "Ownership"
+    },
+    "cat": {
+      "atencao_basica": "Primary care (UBS/health post)",
+      "urgencia": "Emergency (UPA/urgent care)",
+      "hospital": "Hospital",
+      "laboratorio": "Laboratory / diagnostics",
+      "especialidades": "Clinic / specialties",
+      "saude_mental": "Mental health (CAPS)",
+      "farmacia": "Pharmacy",
+      "vacinacao": "Vaccination",
+      "hemocentro": "Blood center",
+      "promocao_saude": "Health promotion"
+    },
+    "owner": {
+      "publica": "Public",
+      "empresarial": "Private (for-profit)",
+      "sem_fins_lucrativos": "Non-profit",
+      "pessoa_fisica": "Individual practice"
+    }
   }
 }

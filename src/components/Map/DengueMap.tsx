@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { MapLevel, MapMetric, HorizonId, ScenarioId } from '@/lib/mapView';
 import {
   LEVEL_SOURCE,
@@ -17,8 +17,39 @@ export type DengueMapProps = {
   macro: string | null;
   selectedMunicipality: string | null;
   allowedCodes?: Set<string> | null;
+  cnesVisible?: boolean;
+  cnesLabels?: CnesLabels;
+  onCnesLoaded?: (info: { codigo: string; count: number } | null) => void;
   onFeatureClick: (info: { level: MapLevel; codigo: string; nome: string; macro: string | null; regiao: string | null }) => void;
 };
+
+export type CnesLabels = {
+  cnes: string;
+  type: string;
+  neighborhood: string;
+  ownership: string;
+  categories: Record<string, string>;
+  owners: Record<string, string>;
+};
+
+export const CNES_COLORS = {
+  ubs: '#16a34a',
+  hospital: '#dc2626',
+  upa: '#ea580c',
+  other: '#6366f1',
+} as const;
+
+const CNES_GROUP_EXPR: any = [
+  'match', ['get', 'k'],
+  'atencao_basica', CNES_COLORS.ubs,
+  'hospital', CNES_COLORS.hospital,
+  'urgencia', CNES_COLORS.upa,
+  CNES_COLORS.other,
+];
+
+function esc(v: unknown): string {
+  return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+}
 
 const DEFAULT_CENTER: [number, number] = [-44.6, -18.5];
 const DEFAULT_ZOOM = 5.2;
@@ -40,6 +71,9 @@ export function DengueMap({
   macro,
   selectedMunicipality,
   allowedCodes,
+  cnesVisible = true,
+  cnesLabels,
+  onCnesLoaded,
   onFeatureClick,
 }: DengueMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -51,6 +85,52 @@ export function DengueMap({
   const stateRef = useRef({ level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes });
   stateRef.current = { level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes };
   const lastFitKey = useRef<string | null>(null);
+  const cnesCache = useRef<Record<string, GeoJSON.FeatureCollection>>({});
+  const cnesWanted = useRef<string | null>(null);
+  const cnesLoadedCode = useRef<string | null>(null);
+  const cnesLabelsRef = useRef(cnesLabels);
+  cnesLabelsRef.current = cnesLabels;
+  const onCnesRef = useRef(onCnesLoaded);
+  onCnesRef.current = onCnesLoaded;
+  const cnesVisibleRef = useRef(cnesVisible);
+  cnesVisibleRef.current = cnesVisible;
+  const popupRef = useRef<any>(null);
+  const mglRef = useRef<any>(null);
+
+  const syncCnes = useCallback(async () => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current || !map.getSource('cnes')) return;
+    const code = stateRef.current.selectedMunicipality;
+    cnesWanted.current = code;
+    map.setLayoutProperty('cnes-halo', 'visibility', cnesVisibleRef.current ? 'visible' : 'none');
+    map.setLayoutProperty('cnes-pts', 'visibility', cnesVisibleRef.current ? 'visible' : 'none');
+    if (cnesLoadedCode.current === code) return;
+    popupRef.current?.remove();
+    if (!code) {
+      cnesLoadedCode.current = null;
+      map.getSource('cnes').setData({ type: 'FeatureCollection', features: [] });
+      onCnesRef.current?.(null);
+      if (typeof window !== 'undefined' && window.__dengueMapState) window.__dengueMapState.cnesCount = 0;
+      return;
+    }
+    let fc = cnesCache.current[code];
+    if (!fc) {
+      try {
+        const r = await fetch(`/data/cnes/${code}.json`);
+        fc = r.ok ? await r.json() : { type: 'FeatureCollection', features: [] };
+      } catch {
+        fc = { type: 'FeatureCollection', features: [] };
+      }
+      cnesCache.current[code] = fc;
+    }
+    if (cnesWanted.current !== code || !mapRef.current?.getSource('cnes')) return;
+    cnesLoadedCode.current = code;
+    mapRef.current.getSource('cnes').setData(fc);
+    onCnesRef.current?.({ codigo: code, count: fc.features.length });
+    if (typeof window !== 'undefined') {
+      window.__dengueMapState = { ...(window.__dengueMapState || {}), cnesCount: fc.features.length, cnesCode: code };
+    }
+  }, []);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -58,6 +138,7 @@ export function DengueMap({
     let map: any;
     (async () => {
       const maplibregl = await import('maplibre-gl');
+      mglRef.current = maplibregl;
       maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
       if (dead || !containerRef.current) return;
       map = new maplibregl.Map({
@@ -86,14 +167,64 @@ export function DengueMap({
           source: 'mg',
           paint: { 'line-color': '#ffffff', 'line-width': 0.4 },
         });
+        map.addSource('selmun', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({
+          id: 'sel-halo',
+          type: 'line',
+          source: 'selmun',
+          layout: { 'line-join': 'round' },
+          paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.9 },
+        });
         map.addLayer({
           id: 'sel',
           type: 'line',
-          source: 'mg',
-          filter: ['==', ['get', 'codigo'], ''],
-          paint: { 'line-color': '#0f172a', 'line-width': 2.2 },
+          source: 'selmun',
+          layout: { 'line-join': 'round' },
+          paint: { 'line-color': '#0f172a', 'line-width': 3.2 },
         });
+        map.addSource('cnes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({
+          id: 'cnes-halo',
+          type: 'circle',
+          source: 'cnes',
+          paint: {
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 5, 10, 8, 13, 11],
+            'circle-color': '#ffffff',
+            'circle-opacity': 0.95,
+          },
+        });
+        map.addLayer({
+          id: 'cnes-pts',
+          type: 'circle',
+          source: 'cnes',
+          layout: { 'circle-sort-key': ['match', ['get', 'k'], 'hospital', 3, 'urgencia', 2, 'atencao_basica', 1, 0] },
+          paint: {
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3.5, 10, 6, 13, 8.5],
+            'circle-color': CNES_GROUP_EXPR,
+            'circle-stroke-color': '#0f172a',
+            'circle-stroke-width': 0.6,
+          },
+        });
+        map.on('click', 'cnes-pts', (e: any) => {
+          const f = e.features?.[0];
+          const L = cnesLabelsRef.current;
+          if (!f || !mglRef.current) return;
+          const p = f.properties || {};
+          const cat = L?.categories?.[p.k] ?? p.k;
+          const own = L?.owners?.[p.s] ?? p.s;
+          const row = (k: string, v: unknown) => (v ? `<div style="margin-top:2px"><span style="color:#6b7280">${esc(k)}:</span> ${esc(v)}</div>` : '');
+          const html = `<div style="font:13px/1.35 system-ui,sans-serif;max-width:240px"><div style="font-weight:600;font-size:14px;padding-right:12px">${esc(p.n)}</div>`
+            + row(L?.type ?? 'Type', cat) + row(L?.neighborhood ?? 'Neighborhood', p.b) + row(L?.ownership ?? 'Ownership', own) + row(L?.cnes ?? 'CNES', p.c) + '</div>';
+          popupRef.current?.remove();
+          popupRef.current = new mglRef.current.Popup({ closeButton: true, maxWidth: '260px', offset: 10 })
+            .setLngLat(f.geometry.coordinates.slice())
+            .setHTML(html)
+            .addTo(map);
+        });
+        map.on('mouseenter', 'cnes-pts', () => { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', 'cnes-pts', () => { map.getCanvas().style.cursor = ''; });
         map.on('click', 'fill', (e: any) => {
+          if (map.queryRenderedFeatures(e.point, { layers: ['cnes-pts'] }).length > 0) return;
           const p = e.features?.[0]?.properties;
           if (!p) return;
           onClickRef.current({
@@ -108,11 +239,13 @@ export function DengueMap({
         map.on('mouseleave', 'fill', () => { map.getCanvas().style.cursor = ''; });
         readyRef.current = true;
         applyView(map, cacheRef, stateRef.current, lastFitKey, true);
+        syncCnes();
       });
     })();
     return () => {
       dead = true;
       readyRef.current = false;
+      try { popupRef.current?.remove(); } catch { /* ignore */ }
       try { map?._resizeObserver?.disconnect(); } catch { /* ignore */ }
       map?.remove();
       mapRef.current = null;
@@ -131,7 +264,25 @@ export function DengueMap({
     applyView(map, cacheRef, stateRef.current, lastFitKey, false);
   }, [level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes]);
 
+  useEffect(() => {
+    syncCnes();
+  }, [selectedMunicipality, cnesVisible, syncCnes]);
+
   return <div ref={containerRef} className="absolute inset-0" data-testid="dengue-map" />;
+}
+
+/** Padding that keeps the municipality clear of the right panel (desktop) or the bottom sheet (mobile). */
+function fitPadding(map: any) {
+  const c = map.getContainer() as HTMLElement;
+  const w = c.clientWidth;
+  const h = c.clientHeight;
+  const desktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
+  if (desktop) {
+    const right = Math.min(26 * 16 + 24, Math.round(w * 0.5));
+    return { top: 56, bottom: 56, left: 56, right };
+  }
+  // Mobile: toolbar on the right, municipality sheet takes the bottom 42% of the viewport.
+  return { top: 24, bottom: Math.round((typeof window !== 'undefined' ? window.innerHeight : h) * 0.42) + 16, left: 24, right: 64 };
 }
 
 async function applyView(
@@ -150,10 +301,16 @@ async function applyView(
   first: boolean,
 ) {
   const url = LEVEL_SOURCE[state.level];
-  if (!cache.current[state.level]) {
-    const raw = await fetch(url).then((r) => r.json());
-    cache.current[state.level] = raw;
-  }
+  const loadLevel = async (lv: MapLevel) => {
+    if (!cache.current[lv]) {
+      const raw = await fetch(LEVEL_SOURCE[lv]).then((r) => r.json());
+      cache.current[lv] = raw;
+    }
+    return cache.current[lv];
+  };
+  await loadLevel(state.level);
+  // The selected municipality's geometry is needed whatever level is shown.
+  const munFc = state.selectedMunicipality ? await loadLevel('municipio') : null;
   // If the user already changed level while this fetch was in flight, bail.
   if (!map.getSource('mg')) return;
   const raw = cache.current[state.level];
@@ -170,11 +327,19 @@ async function applyView(
   map.setFilter('line', filter);
   map.setPaintProperty('fill', 'fill-color', paintForMetric(state.metric));
   map.setPaintProperty('line', 'line-width', state.level === 'macro' ? 1.4 : state.level === 'regiao' ? 0.8 : 0.4);
-  if (state.level === 'municipio' && state.selectedMunicipality) {
-    map.setFilter('sel', ['==', ['get', 'codigo'], state.selectedMunicipality]);
-  } else {
-    map.setFilter('sel', ['==', ['get', 'codigo'], '']);
-  }
+
+  // Selected municipality: thick outline, other municipalities faded.
+  const selFeature = state.selectedMunicipality && munFc
+    ? munFc.features.find((f) => String(f.properties?.codigo) === state.selectedMunicipality) || null
+    : null;
+  map.getSource('selmun')?.setData({ type: 'FeatureCollection', features: selFeature ? [selFeature] : [] });
+  map.setPaintProperty(
+    'fill',
+    'fill-opacity',
+    selFeature && state.level === 'municipio'
+      ? ['case', ['==', ['get', 'codigo'], state.selectedMunicipality], 0.82, 0.22]
+      : 0.88,
+  );
 
   const pred = (props: Record<string, unknown>) => {
     if (state.macro && props.macro !== state.macro) return false;
@@ -183,18 +348,29 @@ async function applyView(
     }
     return true;
   };
-  const fitKey = `${state.level}|${state.macro || ''}|${state.allowedCodes ? Array.from(state.allowedCodes).sort().join(',') : ''}`;
+  const selBBox = selFeature?.properties?.bbox as [number, number, number, number] | undefined;
+  const fitKey = selBBox
+    ? `mun|${state.selectedMunicipality}`
+    : `${state.level}|${state.macro || ''}|${state.allowedCodes ? Array.from(state.allowedCodes).sort().join(',') : ''}`;
   if (first || lastFitKey.current !== fitKey) {
     lastFitKey.current = fitKey;
-    const bbox = unionBBox(decorated, pred);
-    if (bbox) {
-      map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], {
-        padding: 48,
-        maxZoom: state.macro ? 8 : 6.2,
-        duration: first ? 0 : 600,
+    if (selBBox) {
+      map.fitBounds([[selBBox[0], selBBox[1]], [selBBox[2], selBBox[3]]], {
+        padding: fitPadding(map),
+        maxZoom: 13,
+        duration: first ? 0 : 700,
       });
-    } else if (!state.macro) {
-      map.easeTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM, duration: first ? 0 : 400 });
+    } else {
+      const bbox = unionBBox(decorated, pred);
+      if (bbox) {
+        map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], {
+          padding: 48,
+          maxZoom: state.macro ? 8 : 6.2,
+          duration: first ? 0 : 600,
+        });
+      } else if (!state.macro) {
+        map.easeTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM, duration: first ? 0 : 400 });
+      }
     }
   }
 
@@ -202,6 +378,9 @@ async function applyView(
   const n = decorated.features.length;
   if (typeof window !== 'undefined') {
     window.__dengueMapState = {
+      ...(window.__dengueMapState || {}),
+      selected: state.selectedMunicipality,
+      selectedFound: Boolean(selFeature),
       level: state.level,
       metric: state.metric,
       horizon: state.horizon,

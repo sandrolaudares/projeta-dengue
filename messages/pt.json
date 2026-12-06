@@ -180,6 +180,44 @@
     "close": "Fechar",
     "tabs": "Seções",
     "expandLegend": "Abrir legenda",
-    "collapseLegend": "Recolher legenda"
+    "collapseLegend": "Recolher legenda",
+    "cnes": "Estabelecimentos"
+  },
+  "cnes": {
+    "title": "Estabelecimentos de saúde",
+    "toggle": "Mostrar estabelecimentos de saúde",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "ubs": "UBS / posto de saúde",
+    "hospital": "Hospital",
+    "upa": "UPA / pronto atendimento",
+    "other": "Outros estabelecimentos",
+    "count": "{count} em {nome}",
+    "none": "Nenhum estabelecimento com coordenadas em {nome}",
+    "source": "Fonte: CNES/DATASUS, via WebGIS SUS-MG (competência {competencia}).",
+    "popup": {
+      "cnes": "CNES",
+      "type": "Tipo",
+      "neighborhood": "Bairro",
+      "ownership": "Natureza"
+    },
+    "cat": {
+      "atencao_basica": "Atenção básica (UBS/posto)",
+      "urgencia": "Urgência (UPA/pronto atendimento)",
+      "hospital": "Hospital",
+      "laboratorio": "Laboratório / apoio diagnóstico",
+      "especialidades": "Clínica / especialidades",
+      "saude_mental": "Saúde mental (CAPS)",
+      "farmacia": "Farmácia",
+      "vacinacao": "Vacinação",
+      "hemocentro": "Hemocentro",
+      "promocao_saude": "Promoção da saúde"
+    },
+    "owner": {
+      "publica": "Pública",
+      "empresarial": "Privada (empresarial)",
+      "sem_fins_lucrativos": "Sem fins lucrativos",
+      "pessoa_fisica": "Pessoa física"
+    }
   }
 }
