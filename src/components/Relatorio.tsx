@@ -19,7 +19,7 @@ export function Relatorio() {
   return (
     <article className="max-w-3xl mx-auto p-8 print:p-0">
       <button onClick={() => window.print()} className="btn btn-primary mb-4 print:hidden">{en ? 'Save as PDF' : 'Salvar em PDF'}</button>
-      <h1 className="text-2xl font-bold">Projeta Dengue — {d?.nome || code}</h1>
+      <h1 className="text-2xl font-bold">Dengue-MG — {d?.nome || code}</h1>
       <p className="text-sm mt-1">{t('app.funding')}</p>
       {!d && <p className="mt-4">{t('risk.sem_dado')}</p>}
       {d && (

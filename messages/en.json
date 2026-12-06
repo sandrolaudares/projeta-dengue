@@ -1,10 +1,10 @@
 {
   "meta": {
-    "title": "Projeta Dengue",
+    "title": "Dengue-MG",
     "description": "Dengue case and hospitalization projections for the 853 municipalities of Minas Gerais, Brazil. Funding: FAPEMIG — Fundação de Amparo à Pesquisa do Estado de Minas Gerais, project APQ-04929-26."
   },
   "app": {
-    "title": "Projeta Dengue",
+    "title": "Dengue-MG",
     "subtitle": "Where dengue is expected to rise in Minas Gerais",
     "funding": "Funding: FAPEMIG — Fundação de Amparo à Pesquisa do Estado de Minas Gerais, project APQ-04929-26"
   },
@@ -42,7 +42,16 @@
   },
   "legend": {
     "title": "Risk level",
-    "hint": "Projected 3-month incidence, cases per 100,000 people."
+    "hint": "Projected 3-month incidence, cases per 100,000 people.",
+    "title_risco": "Risk level",
+    "title_inc": "Incidence",
+    "title_casos": "Cases",
+    "title_internacoes": "Admissions",
+    "title_vulnerabilidade": "Vulnerability",
+    "hintScenario": "Scenario estimate (last year’s cases × horizon). The modelled forecast covers 3 months.",
+    "scale_casos": "Darker shades mean more cases in the selected window.",
+    "scale_internacoes": "Darker shades mean more projected admissions (cases × the historical SIH share).",
+    "scale_vulnerabilidade": "Mean shortfall in piped water, adequate sewage and garbage collection (2022 Census). Redder means a larger shortfall."
   },
   "confidence": {
     "ok": "Usual confidence",
@@ -69,7 +78,8 @@
     "base": "Base",
     "otimista": "Optimistic",
     "critico": "Critical",
-    "note": "One year and beyond is a scenario, not the short-term forecast. The band is wide on purpose."
+    "note": "One year and beyond is a scenario, not the short-term forecast. The band is wide on purpose.",
+    "titleCenario": "Scenario"
   },
   "hosp": {
     "title": "Hospitalizations and beds",
@@ -121,7 +131,7 @@
     "scores": "Past performance",
     "families": "Variables and evidence",
     "dire": "Comparison with DIRE",
-    "direBody": "DIRE (Sebastianelli et al., Scientific Reports 2024; presented at PUC Minas) forecasts dengue at state level for the current month and the next two, using ERA5 climate, NDVI, elevation, forest loss and a PLS + CatBoost ensemble. Projeta Dengue goes to the municipality, shows probability bands and SIH admissions, and publishes error by health region. This version adds MODIS 13A1 NDVI (zonal mean on the 500 m overview, 2015–2026, missing August–October 2025), Copernicus DEM 30 m elevation (a 9-point sample), MapBiomas collection 11 secondary vegetation and deforestation, and an ERA5 sample on day 15 at 12 UTC for 2015–2021 (2022 returned HTTP 404; the monthly series remains NASA POWER). The ablation, by family and by season, says whether that lowers the error. The gain can be small.",
+    "direBody": "DIRE (Sebastianelli et al., Scientific Reports 2024; presented at PUC Minas) forecasts dengue at state level for the current month and the next two, using ERA5 climate, NDVI, elevation, forest loss and a PLS + CatBoost ensemble. Dengue-MG goes to the municipality, shows probability bands and SIH admissions, and publishes error by health region. This version adds MODIS 13A1 NDVI (zonal mean on the 500 m overview, 2015–2026, missing August–October 2025), Copernicus DEM 30 m elevation (a 9-point sample), MapBiomas collection 11 secondary vegetation and deforestation, and an ERA5 sample on day 15 at 12 UTC for 2015–2021 (2022 returned HTTP 404; the monthly series remains NASA POWER). The ablation, by family and by season, says whether that lowers the error. The gain can be small.",
     "review": "Covariates follow the review by Mazoni, Carvalho and Laudares of ten Brazilian spatial dengue studies (Caiaffa 2005, Almeida 2007, Barreto 2008, Mondini and Chiaravalloti-Neto 2008, Cordeiro 2011, Costa 2013 with BYM-INLA, Alves 2017, Inácio 2018, Carmo 2020, Cunha 2021) and the six covariate families they propose."
   },
   "status": {
@@ -133,5 +143,17 @@
   "how": {
     "title": "How we calculate the projections",
     "lead": "One step at a time, using the numbers in this app."
+  },
+  "map": {
+    "level": "Map level",
+    "municipio": "Municipality",
+    "regiao": "Health region",
+    "macro": "Macroregion",
+    "metric": "Map indicator",
+    "metricRisk": "Risk level",
+    "metricInc": "Incidence per 100,000",
+    "metricCases": "Projected cases",
+    "metricHosp": "Projected admissions",
+    "metricVuln": "Vulnerability (sanitation)"
   }
 }

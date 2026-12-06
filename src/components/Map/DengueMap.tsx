@@ -1,94 +1,213 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import type { TabId } from '@/types';
+import { useEffect, useRef } from 'react';
+import type { MapLevel, MapMetric, HorizonId, ScenarioId } from '@/lib/mapView';
+import {
+  LEVEL_SOURCE,
+  decorateFeatureCollection,
+  paintForMetric,
+  unionBBox,
+} from '@/lib/mapView';
 
-interface DengueMapProps {
-  activeTab: TabId;
+export type DengueMapProps = {
+  level: MapLevel;
+  metric: MapMetric;
+  horizon: HorizonId;
+  scenario: ScenarioId;
+  macro: string | null;
   selectedMunicipality: string | null;
-  selectedRegion: string | null;
-  horizon: string;
-  onMunicipalityClick: (codigo: string) => void;
+  allowedCodes?: Set<string> | null;
+  onFeatureClick: (info: { level: MapLevel; codigo: string; nome: string; macro: string | null; regiao: string | null }) => void;
+};
+
+const DEFAULT_CENTER: [number, number] = [-44.6, -18.5];
+const DEFAULT_ZOOM = 5.2;
+
+type Cache = Partial<Record<MapLevel, GeoJSON.FeatureCollection>>;
+
+declare global {
+  interface Window {
+    __dengueMap?: unknown;
+    __dengueMapState?: Record<string, unknown>;
+  }
 }
 
 export function DengueMap({
-  activeTab,
-  selectedMunicipality,
-  selectedRegion,
+  level,
+  metric,
   horizon,
-  onMunicipalityClick,
+  scenario,
+  macro,
+  selectedMunicipality,
+  allowedCodes,
+  onFeatureClick,
 }: DengueMapProps) {
-  const mapContainer = useRef<HTMLDivElement>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<any>(null);
+  const readyRef = useRef(false);
+  const cacheRef = useRef<Cache>({});
+  const onClickRef = useRef(onFeatureClick);
+  onClickRef.current = onFeatureClick;
+  const stateRef = useRef({ level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes });
+  stateRef.current = { level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes };
+  const lastFitKey = useRef<string | null>(null);
 
   useEffect(() => {
-    // Map initialization will go here
-    // For now, show loading state
-    const timer = setTimeout(() => setIsLoading(false), 1000);
-    return () => clearTimeout(timer);
+    if (!containerRef.current) return;
+    let dead = false;
+    let map: any;
+    (async () => {
+      const maplibregl = await import('maplibre-gl');
+      maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
+      if (dead || !containerRef.current) return;
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#e7eef6' } }] },
+        center: DEFAULT_CENTER,
+        zoom: DEFAULT_ZOOM,
+        attributionControl: false,
+      });
+      mapRef.current = map;
+      if (typeof window !== 'undefined') window.__dengueMap = map;
+      map.on('load', () => {
+        map.addSource('mg', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({
+          id: 'fill',
+          type: 'fill',
+          source: 'mg',
+          paint: { 'fill-color': '#d1d5db', 'fill-opacity': 0.88 },
+        });
+        map.addLayer({
+          id: 'line',
+          type: 'line',
+          source: 'mg',
+          paint: { 'line-color': '#ffffff', 'line-width': 0.4 },
+        });
+        map.addLayer({
+          id: 'sel',
+          type: 'line',
+          source: 'mg',
+          filter: ['==', ['get', 'codigo'], ''],
+          paint: { 'line-color': '#0f172a', 'line-width': 2.2 },
+        });
+        map.on('click', 'fill', (e: any) => {
+          const p = e.features?.[0]?.properties;
+          if (!p) return;
+          onClickRef.current({
+            level: stateRef.current.level,
+            codigo: String(p.codigo ?? ''),
+            nome: String(p.nome ?? p.codigo ?? ''),
+            macro: p.macro ? String(p.macro) : null,
+            regiao: p.regiao ? String(p.regiao) : null,
+          });
+        });
+        map.on('mouseenter', 'fill', () => { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', 'fill', () => { map.getCanvas().style.cursor = ''; });
+        readyRef.current = true;
+        applyView(map, cacheRef, stateRef.current, lastFitKey, true);
+      });
+    })();
+    return () => {
+      dead = true;
+      readyRef.current = false;
+      map?.remove();
+      mapRef.current = null;
+      if (typeof window !== 'undefined' && window.__dengueMap === map) {
+        delete window.__dengueMap;
+        delete window.__dengueMapState;
+      }
+    };
+    // Init once; updates go through the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (isLoading) {
-    return (
-      <div className="w-full h-full bg-gray-100 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4" />
-          <p className="text-gray-600">Carregando mapa...</p>
-        </div>
-      </div>
-    );
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current) return;
+    applyView(map, cacheRef, stateRef.current, lastFitKey, false);
+  }, [level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes]);
+
+  return <div ref={containerRef} className="absolute inset-0" data-testid="dengue-map" />;
+}
+
+async function applyView(
+  map: any,
+  cache: { current: Cache },
+  state: {
+    level: MapLevel;
+    metric: MapMetric;
+    horizon: HorizonId;
+    scenario: ScenarioId;
+    macro: string | null;
+    selectedMunicipality: string | null;
+    allowedCodes?: Set<string> | null;
+  },
+  lastFitKey: { current: string | null },
+  first: boolean,
+) {
+  const url = LEVEL_SOURCE[state.level];
+  if (!cache.current[state.level]) {
+    const raw = await fetch(url).then((r) => r.json());
+    cache.current[state.level] = raw;
+  }
+  // If the user already changed level while this fetch was in flight, bail.
+  if (!map.getSource('mg')) return;
+  const raw = cache.current[state.level];
+  if (!raw) return;
+  const decorated = decorateFeatureCollection(raw, state.horizon, state.scenario);
+  map.getSource('mg').setData(decorated);
+  const parts: any[] = ['all'];
+  if (state.macro) parts.push(['==', ['get', 'macro'], state.macro]);
+  if (state.allowedCodes && state.allowedCodes.size > 0 && state.level === 'municipio') {
+    parts.push(['in', ['get', 'codigo'], ['literal', Array.from(state.allowedCodes)]]);
+  }
+  const filter = parts.length === 1 ? null : parts;
+  map.setFilter('fill', filter);
+  map.setFilter('line', filter);
+  map.setPaintProperty('fill', 'fill-color', paintForMetric(state.metric));
+  map.setPaintProperty('line', 'line-width', state.level === 'macro' ? 1.4 : state.level === 'regiao' ? 0.8 : 0.4);
+  if (state.level === 'municipio' && state.selectedMunicipality) {
+    map.setFilter('sel', ['==', ['get', 'codigo'], state.selectedMunicipality]);
+  } else {
+    map.setFilter('sel', ['==', ['get', 'codigo'], '']);
   }
 
-  return (
-    <div className="relative w-full h-full">
-      {/* Map container */}
-      <div ref={mapContainer} className="absolute inset-0" />
+  const pred = (props: Record<string, unknown>) => {
+    if (state.macro && props.macro !== state.macro) return false;
+    if (state.allowedCodes && state.allowedCodes.size > 0 && state.level === 'municipio') {
+      return state.allowedCodes.has(String(props.codigo));
+    }
+    return true;
+  };
+  const fitKey = `${state.level}|${state.macro || ''}|${state.allowedCodes ? Array.from(state.allowedCodes).sort().join(',') : ''}`;
+  if (first || lastFitKey.current !== fitKey) {
+    lastFitKey.current = fitKey;
+    const bbox = unionBBox(decorated, pred);
+    if (bbox) {
+      map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], {
+        padding: 48,
+        maxZoom: state.macro ? 8 : 6.2,
+        duration: first ? 0 : 600,
+      });
+    } else if (!state.macro) {
+      map.easeTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM, duration: first ? 0 : 400 });
+    }
+  }
 
-      {/* Map Legend */}
-      <div className="absolute bottom-6 left-6 bg-white rounded-lg shadow-lg p-4 max-w-xs">
-        <h4 className="font-semibold text-sm mb-2">Nível de risco</h4>
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-4 bg-risk-low rounded" />
-            <span className="text-sm">Baixo</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-4 bg-risk-moderate rounded" />
-            <span className="text-sm">Moderado</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-4 bg-risk-high rounded" />
-            <span className="text-sm">Alto</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-4 bg-risk-critical rounded" />
-            <span className="text-sm">Muito alto</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-4 bg-gray-200 rounded" />
-            <span className="text-sm">Sem dado</span>
-          </div>
-        </div>
-        <p className="text-xs text-gray-500 mt-2">
-          Classificação por incidência projetada (casos/100k hab.)
-        </p>
-      </div>
-
-      {/* Map placeholder with mock visualization */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="text-center bg-white/90 backdrop-blur-sm rounded-lg p-6 shadow-lg">
-          <svg className="w-24 h-24 mx-auto mb-4 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-          </svg>
-          <p className="text-gray-700 font-medium">Mapa de Minas Gerais</p>
-          <p className="text-sm text-gray-500 mt-1">
-            {activeTab === 'panorama' && 'Municípios com maior projeção de casos'}
-            {activeTab === 'projecoes' && `Projeções para ${horizon}`}
-            {activeTab === 'internacoes' && 'Projeção de internações'}
-            {activeTab === 'vulnerabilidade' && 'Índice de vulnerabilidade'}
-          </p>
-        </div>
-      </div>
-    </div>
-  );
+  const src = map.getSource('mg');
+  const n = decorated.features.length;
+  if (typeof window !== 'undefined') {
+    window.__dengueMapState = {
+      level: state.level,
+      metric: state.metric,
+      horizon: state.horizon,
+      scenario: state.scenario,
+      macro: state.macro,
+      featureCount: n,
+      filteredCount: decorated.features.filter((f) => pred((f.properties || {}) as Record<string, unknown>)).length,
+      sourceUrl: url,
+      hasSourceData: Boolean(src),
+      sampleIds: decorated.features.slice(0, 3).map((f) => f.properties?.codigo),
+    };
+  }
 }

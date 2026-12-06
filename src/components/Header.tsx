@@ -5,7 +5,7 @@ export function Header() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold">
-              Projeções de Dengue em Minas Gerais
+              Dengue-MG
             </h1>
             <p className="text-primary-100 text-sm mt-1">
               853 municípios • Projeções de curto e longo prazo

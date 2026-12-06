@@ -8,7 +8,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Projeta Dengue",
+  title: "Dengue-MG",
   description: "Projeções de dengue para os 853 municípios de Minas Gerais. Financiamento: FAPEMIG — Fundação de Amparo à Pesquisa do Estado de Minas Gerais, projeto APQ-04929-26.",
 };
 

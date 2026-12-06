@@ -1,10 +1,10 @@
 {
   "meta": {
-    "title": "Projeta Dengue",
+    "title": "Dengue-MG",
     "description": "Projeções de dengue e internações para os 853 municípios de Minas Gerais. Financiamento: FAPEMIG — Fundação de Amparo à Pesquisa do Estado de Minas Gerais, projeto APQ-04929-26."
   },
   "app": {
-    "title": "Projeta Dengue",
+    "title": "Dengue-MG",
     "subtitle": "Onde a dengue vai subir em Minas Gerais",
     "funding": "Financiamento: FAPEMIG — Fundação de Amparo à Pesquisa do Estado de Minas Gerais, projeto APQ-04929-26"
   },
@@ -42,7 +42,16 @@
   },
   "legend": {
     "title": "Nível de risco",
-    "hint": "Incidência projetada em 3 meses, casos por 100 mil habitantes."
+    "hint": "Incidência projetada em 3 meses, casos por 100 mil habitantes.",
+    "title_risco": "Nível de risco",
+    "title_inc": "Incidência",
+    "title_casos": "Casos",
+    "title_internacoes": "Internações",
+    "title_vulnerabilidade": "Vulnerabilidade",
+    "hintScenario": "Estimativa pelo cenário (casos do último ano × horizonte). A projeção modelada cobre 3 meses.",
+    "scale_casos": "Tons mais escuros indicam mais casos no recorte selecionado.",
+    "scale_internacoes": "Tons mais escuros indicam mais internações projetadas (casos × fração histórica do SIH).",
+    "scale_vulnerabilidade": "Déficit médio de água, esgoto adequado e coleta de lixo (Censo 2022). Quanto mais vermelho, maior o déficit."
   },
   "confidence": {
     "ok": "Confiança habitual",
@@ -69,7 +78,8 @@
     "base": "Base",
     "otimista": "Otimista",
     "critico": "Crítico",
-    "note": "1 ano ou mais é cenário, não a previsão semanal. A faixa é larga de propósito."
+    "note": "1 ano ou mais é cenário, não a previsão semanal. A faixa é larga de propósito.",
+    "titleCenario": "Cenário"
   },
   "hosp": {
     "title": "Internações e leitos",
@@ -121,7 +131,7 @@
     "scores": "Desempenho no passado",
     "families": "Variáveis e evidências",
     "dire": "Comparação com o DIRE",
-    "direBody": "O DIRE (Sebastianelli e colegas, Scientific Reports 2024; plataforma apresentada na PUC Minas) prevê dengue por UF, no mês atual e nos dois seguintes, com clima ERA5, NDVI, relevo, floresta e um ensemble PLS + CatBoost. O Projeta Dengue desce ao município, mostra faixas de probabilidade e internações do SIH, e publica o erro por região. Nesta versão entraram o NDVI MODIS 13A1 (média zonal no overview de 500 m, 2015–2026, sem agosto–outubro de 2025), a elevação Copernicus DEM 30 m (amostra de 9 pontos), a vegetação secundária e o desmatamento do MapBiomas coleção 11, e uma amostra ERA5 do dia 15 às 12 UTC em 2015–2021 (2022 devolveu HTTP 404; a série mensal segue NASA POWER). A ablação, por família e por temporada, diz se isso reduz o erro. O ganho pode ser pequeno.",
+    "direBody": "O DIRE (Sebastianelli e colegas, Scientific Reports 2024; plataforma apresentada na PUC Minas) prevê dengue por UF, no mês atual e nos dois seguintes, com clima ERA5, NDVI, relevo, floresta e um ensemble PLS + CatBoost. O Dengue-MG desce ao município, mostra faixas de probabilidade e internações do SIH, e publica o erro por região. Nesta versão entraram o NDVI MODIS 13A1 (média zonal no overview de 500 m, 2015–2026, sem agosto–outubro de 2025), a elevação Copernicus DEM 30 m (amostra de 9 pontos), a vegetação secundária e o desmatamento do MapBiomas coleção 11, e uma amostra ERA5 do dia 15 às 12 UTC em 2015–2021 (2022 devolveu HTTP 404; a série mensal segue NASA POWER). A ablação, por família e por temporada, diz se isso reduz o erro. O ganho pode ser pequeno.",
     "review": "A escolha das covariáveis segue a revisão de Mazoni, Carvalho e Laudares sobre dez estudos espaciais de dengue no Brasil (Caiaffa 2005, Almeida 2007, Barreto 2008, Mondini e Chiaravalloti-Neto 2008, Cordeiro 2011, Costa 2013 com BYM-INLA, Alves 2017, Inácio 2018, Carmo 2020, Cunha 2021) e as seis famílias que eles propõem."
   },
   "status": {
@@ -133,5 +143,17 @@
   "how": {
     "title": "Como calculamos as projeções",
     "lead": "Um passo de cada vez, com os números deste aplicativo."
+  },
+  "map": {
+    "level": "Nível do mapa",
+    "municipio": "Município",
+    "regiao": "Região de saúde",
+    "macro": "Macrorregião",
+    "metric": "Indicador do mapa",
+    "metricRisk": "Nível de risco",
+    "metricInc": "Incidência por 100 mil",
+    "metricCases": "Casos projetados",
+    "metricHosp": "Internações projetadas",
+    "metricVuln": "Vulnerabilidade (saneamento)"
   }
 }

@@ -1,16 +1,22 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useQueryState, parseAsString } from 'nuqs';
 import {
   Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid,
 } from 'recharts';
+import { DengueMap } from '@/components/Map/DengueMap';
+import {
+  RISK_COLOR, defaultMetricForTab, viewMetrics,
+  type HorizonId, type MapLevel, type MapMetric, type ScenarioId,
+} from '@/lib/mapView';
 
 type Mun = {
   codigo: string; nome: string; pop: number | null; pop_0_19: number | null; pop_10_14: number | null;
   macro: string | null; regiao: string | null; agua: number | null; esgoto: number | null; lixo: number | null;
   densidade: number | null; inc3: number | null; proj3: number | null; risco: string; confianca: string;
+  anual: number | null; taxa_internacao: number | null; internacoes3: number | null; vuln: number | null;
   confianca_motivo: string[]; mae: number | null; nrmse: number | null;
 };
 type Serie = {
@@ -31,10 +37,6 @@ type Assumptions = {
 const TABS = ['panorama', 'projecoes', 'internacoes', 'vulnerabilidade', 'comparar', 'consultas', 'metodologia'] as const;
 type Tab = (typeof TABS)[number];
 
-const RISK_COLOR: Record<string, string> = {
-  baixo: '#059669', moderado: '#d97706', alto: '#ea580c', muito_alto: '#b91c1c', sem_dado: '#d1d5db',
-};
-
 export function ProjetaApp() {
   const t = useTranslations();
   const locale = useLocale();
@@ -43,6 +45,9 @@ export function ProjetaApp() {
   const [mun, setMun] = useQueryState('municipio', parseAsString);
   const [macro, setMacro] = useQueryState('macro', parseAsString);
   const [horizon, setHorizon] = useQueryState('h', parseAsString.withDefault('3m'));
+  const [nivel, setNivel] = useQueryState('nivel', parseAsString.withDefault('municipio'));
+  const [cenario, setCenario] = useQueryState('cenario', parseAsString.withDefault('base'));
+  const [ind, setInd] = useQueryState('ind', parseAsString);
   const [list, setList] = useState<Mun[] | null>(null);
   const [detail, setDetail] = useState<Serie | null>(null);
   const [meta, setMeta] = useState<any>(null);
@@ -60,9 +65,6 @@ export function ProjetaApp() {
   const [priceKit, setPriceKit] = useState('');
   const [cover, setCover] = useState(0.8);
   const [esgotoExtra, setEsgotoExtra] = useState(0);
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapObj = useRef<any>(null);
-
   useEffect(() => {
     fetch('/data/municipios.json').then((r) => r.json()).then(setList).catch(() => setList([]));
     fetch('/data/metadata.json').then((r) => r.json()).then(setMeta).catch(() => setMeta(null));
@@ -86,47 +88,21 @@ export function ProjetaApp() {
     if (!s) return [];
     return (list || []).filter((m) => m.nome.toLowerCase().includes(s) || m.codigo.includes(s)).slice(0, 8);
   }, [q, list]);
-  const high = filtered.filter((m) => m.risco === 'alto' || m.risco === 'muito_alto').length;
-  const top = [...filtered].filter((m) => m.inc3 != null).sort((a, b) => (b.inc3 || 0) - (a.inc3 || 0)).slice(0, 12);
-
-  useEffect(() => {
-    if (tab === 'metodologia' || !mapRef.current || !list) return;
-    let dead = false;
-    let map: any;
-    (async () => {
-      const geo = await fetch('/data/mg.geojson').then((r) => r.json());
-      if (dead || !mapRef.current) return;
-      const maplibregl = await import('maplibre-gl');
-      maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
-      map = new maplibregl.Map({
-        container: mapRef.current,
-        style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#e7eef6' } }] },
-        center: [-44.6, -18.5], zoom: 5.2, attributionControl: false,
-      });
-      mapObj.current = map;
-      map.on('load', () => {
-        map.addSource('mg', { type: 'geojson', data: geo });
-        map.addLayer({
-          id: 'fill', type: 'fill', source: 'mg',
-          paint: {
-            'fill-color': ['match', ['get', 'risco'], 'baixo', '#059669', 'moderado', '#d97706', 'alto', '#ea580c', 'muito_alto', '#b91c1c', '#d1d5db'],
-            'fill-opacity': 0.88,
-          },
-        });
-        map.addLayer({ id: 'line', type: 'line', source: 'mg', paint: { 'line-color': '#ffffff', 'line-width': 0.4 } });
-        map.on('click', 'fill', (e: any) => {
-          const c = e.features?.[0]?.properties?.codigo;
-          if (c) setMun(String(c));
-        });
-        map.on('mouseenter', 'fill', () => { map.getCanvas().style.cursor = 'pointer'; });
-        map.on('mouseleave', 'fill', () => { map.getCanvas().style.cursor = ''; });
-      });
-    })();
-    return () => { dead = true; map?.remove(); };
-  }, [tab, list, setMun]);
+  const mapHorizon = ((horizon === '6m' || horizon === '1a' || horizon === '2a' || horizon === '3a') ? horizon : '3m') as HorizonId;
+  const mapScenario = ((cenario === 'otimista' || cenario === 'critico') ? cenario : 'base') as ScenarioId;
+  const mapLevel = ((nivel === 'regiao' || nivel === 'macro') ? nivel : 'municipio') as MapLevel;
+  const active = (tab || 'panorama') as Tab;
+  const mapMetric = ((ind === 'risco' || ind === 'inc' || ind === 'casos' || ind === 'internacoes' || ind === 'vulnerabilidade')
+    ? ind
+    : defaultMetricForTab(active)) as MapMetric;
+  const views = useMemo(
+    () => filtered.map((m) => ({ m, v: viewMetrics(m, mapHorizon, mapScenario) })),
+    [filtered, mapHorizon, mapScenario],
+  );
+  const high = views.filter((x) => x.v.risco === 'alto' || x.v.risco === 'muito_alto').length;
+  const top = [...views].filter((x) => x.v.inc != null).sort((a, b) => (b.v.inc || 0) - (a.v.inc || 0)).slice(0, 12);
 
   const other = locale === 'pt' ? 'en' : 'pt';
-  const active = (tab || 'panorama') as Tab;
 
   function exportCsv() {
     const rows = queryRows();
@@ -152,6 +128,10 @@ export function ProjetaApp() {
       return true;
     });
   }
+  const consultaCodes = useMemo(() => {
+    if (active !== 'consultas') return null;
+    return new Set(queryRows().map((r) => r.codigo));
+  }, [active, filtered, qInd, qMin, qMax]);
 
   const doses = detail?.pop_10_14 ? Math.round(detail.pop_10_14 * cover * (assumptions?.vacina_doses || 2)) : null;
   const kits = detail ? Math.round((detail.projecao.reduce((s, p) => s + p.p50, 0) / 1000) * (assumptions?.fumigacao_kits_por_1000_casos || 15)) : null;
@@ -195,9 +175,16 @@ export function ProjetaApp() {
             </ul>
           )}
           <label className="block text-sm font-medium">{t('region.label')}
-            <select className="input mt-1" value={macro || ''} onChange={(e) => setMacro(e.target.value || null)}>
+            <select className="input mt-1" value={macro || ''} onChange={(e) => setMacro(e.target.value || null)} data-testid="map-macro">
               <option value="">{t('region.all')}</option>
               {macros.sort().map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm font-medium">{t('map.level')}
+            <select className="input mt-1" value={mapLevel} onChange={(e) => setNivel(e.target.value)} data-testid="map-level">
+              <option value="municipio">{t('map.municipio')}</option>
+              <option value="regiao">{t('map.regiao')}</option>
+              <option value="macro">{t('map.macro')}</option>
             </select>
           </label>
           <div>
@@ -208,6 +195,24 @@ export function ProjetaApp() {
               ))}
             </div>
           </div>
+          <div>
+            <div className="text-sm font-medium mb-1">{t('proj.titleCenario')}</div>
+            <div className="flex flex-wrap gap-1">
+              {(['base', 'otimista', 'critico'] as const).map((id) => (
+                <button key={id} onClick={() => setCenario(id)} aria-pressed={mapScenario === id} className={`px-2 py-1 rounded text-sm ${mapScenario === id ? 'bg-primary-600 text-white' : 'bg-gray-100'}`}>{t(`proj.${id}`)}</button>
+              ))}
+            </div>
+            <p className="text-xs text-gray-500 mt-1">{t('proj.note')}</p>
+          </div>
+          <label className="block text-sm font-medium">{t('map.metric')}
+            <select className="input mt-1" value={mapMetric} onChange={(e) => setInd(e.target.value)} data-testid="map-metric">
+              <option value="risco">{t('map.metricRisk')}</option>
+              <option value="inc">{t('map.metricInc')}</option>
+              <option value="casos">{t('map.metricCases')}</option>
+              <option value="internacoes">{t('map.metricHosp')}</option>
+              <option value="vulnerabilidade">{t('map.metricVuln')}</option>
+            </select>
+          </label>
           {active === 'consultas' && (
             <div className="card space-y-2">
               <div className="font-medium">{t('query.title')}</div>
@@ -225,14 +230,33 @@ export function ProjetaApp() {
           )}
         </aside>
         <div className="flex-1 relative min-h-[50vh]">
-          {active !== 'metodologia' && <div ref={mapRef} className="absolute inset-0" />}
           {active !== 'metodologia' && (
-            <div className="absolute bottom-4 left-4 bg-white rounded-lg shadow p-3 text-sm max-w-xs">
-              <div className="font-semibold mb-1">{t('legend.title')}</div>
-              {(['baixo', 'moderado', 'alto', 'muito_alto', 'sem_dado'] as const).map((k) => (
-                <div key={k} className="flex items-center gap-2"><span className="w-5 h-3 rounded" style={{ background: RISK_COLOR[k] }} />{t(`risk.${k}`)}</div>
-              ))}
-              <p className="text-xs text-gray-500 mt-1">{t('legend.hint')}</p>
+            <DengueMap
+              level={mapLevel}
+              metric={mapMetric}
+              horizon={mapHorizon}
+              scenario={mapScenario}
+              macro={macro}
+              selectedMunicipality={mun}
+              allowedCodes={consultaCodes}
+              onFeatureClick={(info) => {
+                if (info.level === 'municipio' && info.codigo) setMun(info.codigo);
+                else if (info.level === 'macro' && info.codigo) setMacro(info.codigo);
+                else if (info.level === 'regiao' && info.macro) setMacro(info.macro);
+              }}
+            />
+          )}
+          {active !== 'metodologia' && (
+            <div className="absolute bottom-4 left-4 bg-white rounded-lg shadow p-3 text-sm max-w-xs z-10 pointer-events-none">
+              <div className="font-semibold mb-1">{t(`legend.title_${mapMetric}`)}</div>
+              {mapMetric === 'risco' || mapMetric === 'inc' ? (
+                (['baixo', 'moderado', 'alto', 'muito_alto', 'sem_dado'] as const).map((k) => (
+                  <div key={k} className="flex items-center gap-2"><span className="w-5 h-3 rounded" style={{ background: RISK_COLOR[k] }} />{t(`risk.${k}`)}</div>
+                ))
+              ) : (
+                <p className="text-xs text-gray-600">{t(`legend.scale_${mapMetric}`)}</p>
+              )}
+              <p className="text-xs text-gray-500 mt-1">{mapHorizon === '3m' ? t('legend.hint') : t('legend.hintScenario')}</p>
             </div>
           )}
           {active === 'panorama' && (
@@ -289,8 +313,8 @@ export function ProjetaApp() {
           {active === 'panorama' && (
             <ol className="absolute bottom-4 right-4 w-72 max-h-64 overflow-auto card text-sm pointer-events-auto">
               <div className="font-semibold mb-1">{t('panorama.top')}</div>
-              {top.map((m, i) => (
-                <li key={m.codigo}><button className="w-full text-left py-0.5 hover:underline" onClick={() => setMun(m.codigo)}>{i + 1}. {m.nome} — {fmt.format(m.inc3 || 0)}</button></li>
+              {top.map(({ m, v }, i) => (
+                <li key={m.codigo}><button className="w-full text-left py-0.5 hover:underline" onClick={() => setMun(m.codigo)}>{i + 1}. {m.nome} — {fmt.format(v.inc || 0)}</button></li>
               ))}
             </ol>
           )}
@@ -422,7 +446,7 @@ function Metodologia({ t, meta, cov, locale }: { t: any; meta: any; cov: any[]; 
       </div>
       <div className="card">
         <h3 className="font-semibold">{t('method.cite')}</h3>
-        <p className="text-sm">Projeta Dengue. FAPEMIG APQ-04929-26. {t('method.review')}</p>
+        <p className="text-sm">Dengue-MG. FAPEMIG APQ-04929-26. {t('method.review')}</p>
       </div>
       <div className="card">
         <h3 className="font-semibold">{t('method.scores')}</h3>
