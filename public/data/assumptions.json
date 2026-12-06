@@ -1,0 +1,15 @@
+{
+  "vacina_idade_min": 10,
+  "vacina_idade_max": 14,
+  "vacina_doses": 2,
+  "vacina_cobertura": 0.8,
+  "vacina_preco_dose": null,
+  "vacina_fonte": "PNI/MS: Qdenga (TAK-003), 2 doses, faixa etária publicada pelo Ministério da Saúde (10 a 14 anos). O preço unitário não é fixado aqui: informe o valor vigente da aquisição.",
+  "ace_imoveis_por_agente": 800,
+  "ace_fonte": "Parâmetro de planejamento usado em programas de controle vetorial (1 ACE para cerca de 800 imóveis). Editável.",
+  "fumigacao_kits_por_1000_casos": 15,
+  "fumigacao_preco_kit": null,
+  "fumigacao_fonte": "Quantidade de referência para visita/tratamento em área de transmissão, proporcional aos casos projetados. Preço do kit é local.",
+  "elasticidade_esgoto_pp": -0.015,
+  "elasticidade_fonte": "Sensibilidade ilustrativa do simulador: cada ponto percentual a mais de esgoto adequado reduz a projeção de curto prazo em 1,5%, teto de 30%. Não é um efeito causal identificado."
+}

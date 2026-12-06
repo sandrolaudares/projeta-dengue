@@ -1,0 +1,334 @@
+2026-12-05 23:14:04,823 - __main__ - INFO - ================================================================================
+2026-12-05 23:14:04,823 - __main__ - INFO - DENGUE MG - ETL PIPELINE INICIADO
+2026-12-05 23:14:04,823 - __main__ - INFO - ================================================================================
+2026-12-05 23:14:04,823 - __main__ - INFO - 
+[1/7] Buscando dados do SINAN (notificações de dengue)...
+2026-12-05 23:14:04,823 - fetch_sinan - INFO -   Buscando SINAN Dengue 2023...
+2026-12-05 23:14:04,823 - fetch_sinan - INFO -     Usando cache: sinan_dengue_2023.parquet
+2026-12-05 23:14:10,349 - fetch_sinan - INFO -     ✓ 0 registros de MG
+2026-12-05 23:14:10,349 - fetch_sinan - INFO -   Buscando SINAN Dengue 2024...
+2026-12-05 23:14:10,793 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:11,195 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:11,624 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:11,959 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:12,343 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sinan.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:12,414 - fetch_sinan - INFO -   Buscando SINAN Dengue 2025...
+2026-12-05 23:14:12,414 - fetch_sinan - INFO -     Usando cache: sinan_dengue_2025.parquet
+2026-12-05 23:14:17,631 - fetch_sinan - INFO -     ✓ 0 registros de MG
+2026-12-05 23:14:17,632 - fetch_sinan - INFO -   Buscando SINAN Dengue 2026...
+2026-12-05 23:14:17,632 - fetch_sinan - INFO -     Usando cache: sinan_dengue_2026.parquet
+2026-12-05 23:14:19,081 - fetch_sinan - INFO -     ✓ 0 registros de MG
+2026-12-05 23:14:19,090 - fetch_sinan - INFO -   Processado: 0 registros municipio-mes
+2026-12-05 23:14:19,091 - fetch_sinan - INFO -   Período: nan-nan
+2026-12-05 23:14:19,091 - fetch_sinan - INFO -   Municípios únicos: 0
+2026-12-05 23:14:19,091 - __main__ - INFO -   ✓ 0 registros obtidos
+2026-12-05 23:14:19,091 - __main__ - INFO - 
+[2/7] Buscando dados do SIH/SUS (internações)...
+2026-12-05 23:14:19,092 - fetch_sih - INFO -   Buscando SIH RD 2023-01...
+2026-12-05 23:14:19,451 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:19,788 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:20,147 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:20,462 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:20,790 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:20,848 - fetch_sih - INFO -   Buscando SIH RD 2023-02...
+2026-12-05 23:14:21,225 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:21,555 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:21,902 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:22,242 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:22,574 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:22,585 - fetch_sih - INFO -   Buscando SIH RD 2023-03...
+2026-12-05 23:14:22,945 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:23,284 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:23,635 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:23,970 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:24,309 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:24,318 - fetch_sih - INFO -   Buscando SIH RD 2023-04...
+2026-12-05 23:14:24,672 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:25,007 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:25,365 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:25,702 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:26,041 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:26,050 - fetch_sih - INFO -   Buscando SIH RD 2023-05...
+2026-12-05 23:14:26,408 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:26,722 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:27,057 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:27,374 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:27,735 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:27,745 - fetch_sih - INFO -   Buscando SIH RD 2023-06...
+2026-12-05 23:14:28,114 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:28,458 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:28,814 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:29,129 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:29,458 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:29,468 - fetch_sih - INFO -   Buscando SIH RD 2023-07...
+2026-12-05 23:14:29,811 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:30,139 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:30,479 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:30,817 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:31,140 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:31,150 - fetch_sih - INFO -   Buscando SIH RD 2023-08...
+2026-12-05 23:14:31,482 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:31,814 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:32,170 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:32,508 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:32,832 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:32,842 - fetch_sih - INFO -   Buscando SIH RD 2023-09...
+2026-12-05 23:14:33,197 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:33,556 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:33,898 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:34,222 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:34,541 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:34,549 - fetch_sih - INFO -   Buscando SIH RD 2023-10...
+2026-12-05 23:14:34,913 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:35,235 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:35,580 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:35,902 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:36,224 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:36,234 - fetch_sih - INFO -   Buscando SIH RD 2023-11...
+2026-12-05 23:14:36,586 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:36,911 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:37,254 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:37,575 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:37,913 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:37,922 - fetch_sih - INFO -   Buscando SIH RD 2023-12...
+2026-12-05 23:14:38,261 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:38,596 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:38,954 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:39,290 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:39,637 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:39,647 - fetch_sih - INFO -   Buscando SIH RD 2024-01...
+2026-12-05 23:14:40,006 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:40,328 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:40,678 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:41,032 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:41,366 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:41,375 - fetch_sih - INFO -   Buscando SIH RD 2024-02...
+2026-12-05 23:14:41,741 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:42,065 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:42,412 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:42,730 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:43,068 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:43,077 - fetch_sih - INFO -   Buscando SIH RD 2024-03...
+2026-12-05 23:14:43,417 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:43,738 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:44,080 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:44,419 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:44,744 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:44,754 - fetch_sih - INFO -   Buscando SIH RD 2024-04...
+2026-12-05 23:14:45,101 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:45,451 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:45,829 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:46,153 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:46,477 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:46,486 - fetch_sih - INFO -   Buscando SIH RD 2024-05...
+2026-12-05 23:14:46,837 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:47,178 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:47,534 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:47,872 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:48,224 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:48,233 - fetch_sih - INFO -   Buscando SIH RD 2024-06...
+2026-12-05 23:14:48,587 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:48,905 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:49,251 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:49,575 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:49,897 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:49,906 - fetch_sih - INFO -   Buscando SIH RD 2024-07...
+2026-12-05 23:14:50,246 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:50,594 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:51,024 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:51,349 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:51,666 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:51,676 - fetch_sih - INFO -   Buscando SIH RD 2024-08...
+2026-12-05 23:14:52,018 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:52,341 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:52,689 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:53,005 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:53,333 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:53,343 - fetch_sih - INFO -   Buscando SIH RD 2024-09...
+2026-12-05 23:14:53,698 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:54,021 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:54,372 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:54,695 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:55,024 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:55,033 - fetch_sih - INFO -   Buscando SIH RD 2024-10...
+2026-12-05 23:14:55,367 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:55,695 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:56,063 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:56,397 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:56,740 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:56,752 - fetch_sih - INFO -   Buscando SIH RD 2024-11...
+2026-12-05 23:14:57,109 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:57,446 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:57,802 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:58,127 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:58,452 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:58,464 - fetch_sih - INFO -   Buscando SIH RD 2024-12...
+2026-12-05 23:14:58,803 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:59,141 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:59,525 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:14:59,867 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:00,222 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:00,235 - fetch_sih - INFO -   Buscando SIH RD 2025-01...
+2026-12-05 23:15:00,584 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:00,923 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:01,288 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:01,627 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:01,966 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:01,978 - fetch_sih - INFO -   Buscando SIH RD 2025-02...
+2026-12-05 23:15:02,320 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:02,675 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:03,019 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:03,358 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:03,697 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:03,709 - fetch_sih - INFO -   Buscando SIH RD 2025-03...
+2026-12-05 23:15:04,052 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:04,396 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:04,742 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:05,065 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:05,409 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:05,420 - fetch_sih - INFO -   Buscando SIH RD 2025-04...
+2026-12-05 23:15:05,763 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:06,085 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:06,439 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:06,765 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:07,083 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:07,093 - fetch_sih - INFO -   Buscando SIH RD 2025-05...
+2026-12-05 23:15:07,436 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:07,774 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:08,154 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:08,489 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:08,825 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:08,834 - fetch_sih - INFO -   Buscando SIH RD 2025-06...
+2026-12-05 23:15:09,174 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:09,496 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:09,865 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:10,213 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:10,572 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:10,584 - fetch_sih - INFO -   Buscando SIH RD 2025-07...
+2026-12-05 23:15:10,942 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:11,269 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:11,644 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:11,975 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:12,316 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:12,327 - fetch_sih - INFO -   Buscando SIH RD 2025-08...
+2026-12-05 23:15:12,702 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:13,046 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:13,390 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:13,714 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:14,033 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:14,045 - fetch_sih - INFO -   Buscando SIH RD 2025-09...
+2026-12-05 23:15:14,384 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:14,705 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:15,071 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:15,392 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:15,721 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:15,732 - fetch_sih - INFO -   Buscando SIH RD 2025-10...
+2026-12-05 23:15:16,066 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:16,394 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:16,754 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:17,092 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:17,421 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:17,431 - fetch_sih - INFO -   Buscando SIH RD 2025-11...
+2026-12-05 23:15:17,771 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:18,093 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:18,454 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:18,800 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:19,143 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:19,155 - fetch_sih - INFO -   Buscando SIH RD 2025-12...
+2026-12-05 23:15:19,510 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:19,849 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:20,209 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:20,547 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:20,874 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:20,886 - fetch_sih - INFO -   Buscando SIH RD 2026-01...
+2026-12-05 23:15:21,220 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:21,555 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:21,898 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:22,217 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:22,556 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:22,567 - fetch_sih - INFO -   Buscando SIH RD 2026-02...
+2026-12-05 23:15:22,902 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:23,245 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:23,593 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:23,920 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:24,260 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:24,271 - fetch_sih - INFO -   Buscando SIH RD 2026-03...
+2026-12-05 23:15:24,609 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:24,955 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:25,293 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:25,640 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:25,973 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:25,984 - fetch_sih - INFO -   Buscando SIH RD 2026-04...
+2026-12-05 23:15:26,319 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:26,642 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:27,022 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:27,345 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:27,662 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:27,674 - fetch_sih - INFO -   Buscando SIH RD 2026-05...
+2026-12-05 23:15:28,014 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:28,335 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:28,681 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:29,006 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:29,344 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:29,355 - fetch_sih - INFO -   Buscando SIH RD 2026-06...
+2026-12-05 23:15:29,697 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:30,040 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:30,399 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:30,719 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:31,061 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:31,072 - fetch_sih - INFO -   Buscando SIH RD 2026-07...
+2026-12-05 23:15:31,428 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:31,769 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:32,119 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:32,443 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:32,774 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:32,785 - fetch_sih - INFO -   Buscando SIH RD 2026-08...
+2026-12-05 23:15:33,139 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:33,482 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:33,841 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:34,170 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:34,496 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:34,508 - fetch_sih - INFO -   Buscando SIH RD 2026-09...
+2026-12-05 23:15:34,847 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:35,168 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:35,575 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:35,930 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:36,263 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:36,278 - fetch_sih - INFO -   Buscando SIH RD 2026-10...
+2026-12-05 23:15:36,626 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:36,950 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:37,313 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:37,642 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:37,971 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:37,983 - fetch_sih - INFO -   Buscando SIH RD 2026-11...
+2026-12-05 23:15:38,354 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:38,680 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:39,032 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:39,356 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:39,705 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:39,716 - fetch_sih - INFO -   Buscando SIH RD 2026-12...
+2026-12-05 23:15:40,062 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:40,390 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:40,778 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:41,097 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_columns.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:41,444 - httpx - INFO - HTTP Request: HEAD https://nbg1.your-objectstorage.com/pysus/public/catalog_sih.duckdb "HTTP/1.1 200 OK"
+2026-12-05 23:15:41,456 - fetch_sih - ERROR -   ERRO: Nenhum dado SIH obtido. Verifique conexão com DATASUS.
+2026-12-05 23:15:41,456 - __main__ - WARNING -   ! SIH data unavailable: Falha ao obter dados SIH. Sem dado disponível.
+2026-12-05 23:15:41,456 - __main__ - WARNING -   Continuing without hospitalization data (will estimate from case-to-hosp ratio)
+2026-12-05 23:15:41,456 - __main__ - ERROR - 
+❌ ERRO NO PIPELINE: name 'pd' is not defined
+Traceback (most recent call last):
+  File "/agent/repos/dengue-mg-projetos/etl/run_pipeline.py", line 47, in main
+    sih_df = fetch_sih_data()
+             ^^^^^^^^^^^^^^^^
+  File "/agent/repos/dengue-mg-projetos/etl/scripts/fetch_sih.py", line 101, in fetch_sih_data
+    raise RuntimeError("Falha ao obter dados SIH. Sem dado disponível.")
+RuntimeError: Falha ao obter dados SIH. Sem dado disponível.
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/agent/repos/dengue-mg-projetos/etl/run_pipeline.py", line 52, in main
+    sih_df = pd.DataFrame()  # Empty dataframe
+             ^^
+NameError: name 'pd' is not defined

@@ -1,0 +1,132 @@
+[
+  {
+    "id": "sinan",
+    "family": "casos",
+    "status": "disponivel"
+  },
+  {
+    "id": "sih",
+    "family": "assistencia",
+    "status": "disponivel"
+  },
+  {
+    "id": "censo_pop",
+    "family": "demografia",
+    "status": "disponivel"
+  },
+  {
+    "id": "censo_idade",
+    "family": "demografia",
+    "status": "disponivel"
+  },
+  {
+    "id": "saneamento",
+    "family": "infraestrutura",
+    "status": "disponivel"
+  },
+  {
+    "id": "casas_apartamentos",
+    "family": "forma_urbana",
+    "status": "indisponivel"
+  },
+  {
+    "id": "densidade_domiciliar",
+    "family": "forma_urbana",
+    "status": "indisponivel"
+  },
+  {
+    "id": "favela",
+    "family": "forma_urbana",
+    "status": "indisponivel"
+  },
+  {
+    "id": "escolaridade_renda",
+    "family": "forma_urbana",
+    "status": "indisponivel"
+  },
+  {
+    "id": "mapbiomas_urbano",
+    "family": "forma_urbana",
+    "status": "indisponivel"
+  },
+  {
+    "id": "snis",
+    "family": "infraestrutura",
+    "status": "indisponivel"
+  },
+  {
+    "id": "ivs",
+    "family": "infraestrutura",
+    "status": "indisponivel"
+  },
+  {
+    "id": "sorotipo",
+    "family": "imunidade",
+    "status": "parcial"
+  },
+  {
+    "id": "imunidade_proxy",
+    "family": "imunidade",
+    "status": "disponivel"
+  },
+  {
+    "id": "gal_lacen",
+    "family": "imunidade",
+    "status": "indisponivel"
+  },
+  {
+    "id": "ovitrapa_liraa",
+    "family": "vetor",
+    "status": "entrada_opcional"
+  },
+  {
+    "id": "clima",
+    "family": "clima",
+    "status": "disponivel"
+  },
+  {
+    "id": "era5",
+    "family": "clima",
+    "status": "parcial"
+  },
+  {
+    "id": "oni",
+    "family": "clima",
+    "status": "disponivel"
+  },
+  {
+    "id": "termica",
+    "family": "clima",
+    "status": "disponivel"
+  },
+  {
+    "id": "ndvi",
+    "family": "sensoriamento",
+    "status": "indisponivel"
+  },
+  {
+    "id": "srtm",
+    "family": "sensoriamento",
+    "status": "indisponivel"
+  },
+  {
+    "id": "floresta",
+    "family": "sensoriamento",
+    "status": "indisponivel"
+  },
+  {
+    "id": "vizinhanca",
+    "family": "mobilidade",
+    "status": "disponivel"
+  },
+  {
+    "id": "regic_antt_anac",
+    "family": "mobilidade",
+    "status": "indisponivel"
+  },
+  {
+    "id": "cnes",
+    "family": "mobilidade",
+    "status": "indisponivel"
+  }
+]

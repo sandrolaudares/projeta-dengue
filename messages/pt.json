@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "title": "Projeta Dengue",
+    "description": "Projeções de dengue e internações para os 853 municípios de Minas Gerais. Financiamento: FAPEMIG — Fundação de Amparo à Pesquisa do Estado de Minas Gerais, projeto APQ-04929-26."
+  },
+  "app": {
+    "title": "Projeta Dengue",
+    "subtitle": "Onde a dengue vai subir em Minas Gerais",
+    "funding": "Financiamento: FAPEMIG — Fundação de Amparo à Pesquisa do Estado de Minas Gerais, projeto APQ-04929-26"
+  },
+  "tabs": {
+    "panorama": "Panorama",
+    "projecoes": "Projeções",
+    "internacoes": "Internações",
+    "vulnerabilidade": "Vulnerabilidade",
+    "comparar": "Comparar",
+    "consultas": "Consultas",
+    "metodologia": "Metodologia"
+  },
+  "search": { "label": "Buscar município", "placeholder": "Ex.: Belo Horizonte" },
+  "region": { "label": "Macrorregião de saúde", "all": "Todo o estado" },
+  "horizon": { "label": "Horizonte", "m3": "3 meses", "m6": "6 meses", "y1": "1 ano", "y2": "2 anos", "y3": "3 anos" },
+  "risk": { "baixo": "Baixo", "moderado": "Moderado", "alto": "Alto", "muito_alto": "Muito alto", "sem_dado": "Sem dado" },
+  "legend": { "title": "Nível de risco", "hint": "Incidência projetada em 3 meses, casos por 100 mil habitantes." },
+  "confidence": { "ok": "Confiança habitual", "baixa": "Baixa confiança", "incidencia_rara": "Poucos casos recentes: o modelo erra mais quando a incidência é quase nula.", "erro_alto_no_backtest": "No teste com anos passados, o erro deste município ficou alto." },
+  "panel": { "close": "Fechar", "resumo": "Resumo", "serie": "Série temporal", "internacoes": "Internações", "censo": "Perfil Censo", "insumos": "Insumos", "how": "Como calculamos" },
+  "panorama": { "question": "Onde a dengue vai subir nos próximos meses?", "high": "Municípios em risco alto ou muito alto", "top": "Maiores incidências projetadas (3 meses)" },
+  "proj": { "title": "Próximos 3 meses", "base": "Base", "otimista": "Otimista", "critico": "Crítico", "note": "1 ano ou mais é cenário, não a previsão semanal. A faixa é larga de propósito." },
+  "hosp": { "title": "Internações e leitos", "rate": "Fração histórica de casos que viraram internação (SIH A90/A91)", "cost": "Custo médio da AIH", "days": "Dias médios", "alert": "Alerta de demanda", "alertBody": "A projeção de internações é casos previstos × essa fração. Use como alerta precoce, não como censo de leitos." },
+  "vuln": { "title": "Vulnerabilidade (Censo 2022)", "agua": "Água da rede", "esgoto": "Esgoto adequado", "lixo": "Coleta de lixo", "dens": "Densidade", "p60": "60 anos ou mais" },
+  "compare": { "title": "Comparar municípios", "a": "Município A", "b": "Município B" },
+  "query": { "title": "Consultar", "indicator": "Indicador", "inc": "Incidência em 3 meses (por 100 mil)", "cases": "Casos projetados em 3 meses", "risk": "Nível de risco", "min": "Mínimo", "max": "Máximo", "export": "Exportar CSV", "rows": "municípios" },
+  "insumos": { "title": "Insumos e custos", "doses": "Doses de vacina (10–14 anos)", "kits": "Kits de visita/fumigação", "ace": "Agentes de campo (referência)", "hospCost": "Custo hospitalar projetado", "priceDose": "Preço por dose (R$)", "priceKit": "Preço por kit (R$)", "cover": "Cobertura vacinal", "hint": "Quantidades seguem regras do PNI e parâmetros editáveis. O preço oficial não está embutido: preencha o valor da aquisição. O custo de internação usa a AIH média do próprio município no SIH." },
+  "method": { "title": "Metodologia", "funding": "Financiamento", "cite": "Como citar", "scores": "Desempenho no passado", "families": "Variáveis e evidências", "dire": "Comparação com o DIRE", "direBody": "O DIRE (Sebastianelli e colegas, Scientific Reports 2024; plataforma apresentada na PUC Minas) prevê dengue por UF, no mês atual e nos dois seguintes, com clima ERA5, NDVI, relevo, floresta e um ensemble PLS + CatBoost. O Projeta Dengue desce ao município, mostra faixas de probabilidade e internações do SIH, e publica o erro por região. Não reproduz o NDVI MODIS nem a perda florestal: essas fontes não entraram. Onde o DIRE é mais completo em satélite, este app é mais fino no território e mais explícito na incerteza.", "review": "A escolha das covariáveis segue a revisão de Mazoni, Carvalho e Laudares sobre dez estudos espaciais de dengue no Brasil (Caiaffa 2005, Almeida 2007, Barreto 2008, Mondini e Chiaravalloti-Neto 2008, Cordeiro 2011, Costa 2013 com BYM-INLA, Alves 2017, Inácio 2018, Carmo 2020, Cunha 2021) e as seis famílias que eles propõem." },
+  "status": { "disponivel": "Disponível", "parcial": "Parcial", "indisponivel": "Indisponível", "entrada_opcional": "Entrada opcional" },
+  "how": { "title": "Como calculamos as projeções", "lead": "Um passo de cada vez, com os números deste aplicativo." }
+}
