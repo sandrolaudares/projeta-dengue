@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   reactStrictMode: true,
   transpilePackages: ['maplibre-gl'],
+  async rewrites() {
+    return [
+      { source: '/en/about', destination: '/en/sobre' },
+    ];
+  },
   webpack: (config) => {
     config.module.rules.push({
       test: /\.geojson$/,

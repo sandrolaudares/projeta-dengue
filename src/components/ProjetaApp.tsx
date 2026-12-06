@@ -148,6 +148,7 @@ export function ProjetaApp() {
             <p className="text-primary-100 text-sm">{t('app.subtitle')}</p>
           </div>
           <div className="flex items-center gap-2">
+            <a href={locale === 'en' ? '/en/about' : '/pt/sobre'} className="text-sm underline underline-offset-2">{t('about.nav')}</a>
             <a href={locale === 'en' ? '/en/como-calculamos' : '/pt/como-calculamos'} className="text-sm underline underline-offset-2">{t('panel.how')}</a>
             <a href={locale === 'pt' ? '/en' : '/'} className="px-2 py-1 rounded bg-white/15 font-semibold" hrefLang={other}>
               {other.toUpperCase()}
