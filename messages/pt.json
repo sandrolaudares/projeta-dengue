@@ -170,5 +170,16 @@
     "enter": "Entrar",
     "developed": "Desenvolvido por Sandro Laudares, Rafael Lara Mazoni Andrade e Paulo Fernando Braga Carvalho",
     "close": "Fechar e entrar"
+  },
+  "ui": {
+    "menu": "Menu",
+    "filters": "Filtros e camadas",
+    "search": "Buscar município",
+    "legend": "Legenda",
+    "info": "Informações",
+    "close": "Fechar",
+    "tabs": "Seções",
+    "expandLegend": "Abrir legenda",
+    "collapseLegend": "Recolher legenda"
   }
 }

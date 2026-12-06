@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useQueryState, parseAsString } from 'nuqs';
 import {
   Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid,
 } from 'recharts';
 import { DengueMap } from '@/components/Map/DengueMap';
+import { BottomSheet, MapIconButton } from '@/components/mobile/BottomSheet';
 import {
   RISK_COLOR, defaultMetricForTab, viewMetrics,
   type HorizonId, type MapLevel, type MapMetric, type ScenarioId,
@@ -137,23 +138,66 @@ export function ProjetaApp() {
   const kits = detail ? Math.round((detail.projecao.reduce((s, p) => s + p.p50, 0) / 1000) * (assumptions?.fumigacao_kits_por_1000_casos || 15)) : null;
   const hosp = detail && detail.taxa_internacao != null && detail.custo_medio_aih != null
     ? detail.projecao.reduce((s, p) => s + p.p50, 0) * detail.taxa_internacao * detail.custo_medio_aih : null;
+  const [mobilePanel, setMobilePanel] = useState<null | 'filters' | 'search' | 'legend' | 'info' | 'menu'>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const filtersOpen = mobilePanel === 'filters' || mobilePanel === 'search';
+
+  useEffect(() => {
+    if (mobilePanel !== 'search') return undefined;
+    const id = window.setTimeout(() => searchInputRef.current?.focus(), 50);
+    return () => window.clearTimeout(id);
+  }, [mobilePanel]);
+
+  useEffect(() => {
+    if (!mobilePanel) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobilePanel(null);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [mobilePanel]);
+
+  function togglePanel(id: 'filters' | 'search' | 'legend' | 'info' | 'menu') {
+    setMobilePanel((current) => (current === id ? null : id));
+  }
+
   const sens = assumptions ? Math.max(-0.3, esgotoExtra * assumptions.elasticidade_esgoto_pp) : 0;
 
   return (
-    <div className="flex flex-col h-screen">
-      <header className="bg-gradient-to-r from-primary-700 to-primary-900 text-white">
-        <div className="px-4 py-3 flex items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl md:text-2xl font-bold">{t('app.title')}</h1>
-            <p className="text-primary-100 text-sm">{t('app.subtitle')}</p>
+    <div className="app-shell flex flex-col h-screen overflow-x-hidden" data-testid="app-shell">
+      <header className="bg-gradient-to-r from-primary-700 to-primary-900 text-white shrink-0" data-testid="app-header" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <div className="px-3 py-2 md:px-4 md:py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-lg md:text-2xl font-bold truncate leading-tight">{t('app.title')}</h1>
+            <p className="hidden md:block text-primary-100 text-sm">{t('app.subtitle')}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="hidden md:flex items-center gap-2">
             <a href={locale === 'en' ? '/en/about' : '/pt/sobre'} className="text-sm underline underline-offset-2">{t('about.nav')}</a>
             <a href={locale === 'en' ? '/en/como-calculamos' : '/pt/como-calculamos'} className="text-sm underline underline-offset-2">{t('panel.how')}</a>
             <a href={locale === 'pt' ? '/en' : '/'} className="px-2 py-1 rounded bg-white/15 font-semibold" hrefLang={other}>
               {other.toUpperCase()}
             </a>
           </div>
+          <button
+            type="button"
+            className="md:hidden flex items-center justify-center min-w-11 min-h-11 rounded-lg hover:bg-white/10"
+            aria-label={t('ui.menu')}
+            aria-expanded={mobilePanel === 'menu'}
+            data-testid="mobile-hamburger"
+            onClick={() => togglePanel('menu')}
+          >
+            <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
         </div>
       </header>
       <nav className="hidden md:flex gap-1 px-2 bg-white border-b overflow-x-auto" aria-label="tabs">
@@ -163,15 +207,39 @@ export function ProjetaApp() {
           </button>
         ))}
       </nav>
-      <div className="flex-1 flex flex-col md:flex-row min-h-0">
-        <aside className="md:w-80 bg-white border-r p-3 space-y-3 overflow-y-auto">
+      <div className="flex-1 flex min-h-0 relative">
+        {filtersOpen && (
+          <button
+            type="button"
+            className="md:hidden fixed inset-0 z-20 bg-slate-900/40"
+            aria-label={t('ui.close')}
+            data-testid="mobile-filters-backdrop"
+            onClick={() => setMobilePanel(null)}
+          />
+        )}
+        <aside
+          data-open={filtersOpen ? 'true' : 'false'}
+          data-testid="map-filters"
+          className={`bg-white p-3 space-y-3 overflow-y-auto md:w-80 md:border-r md:relative md:translate-y-0 md:max-h-none md:pointer-events-auto md:visible md:z-auto ${
+            filtersOpen
+              ? 'max-md:fixed max-md:left-0 max-md:right-0 max-md:bottom-0 max-md:z-30 max-md:rounded-t-2xl max-md:shadow-2xl max-md:max-h-[min(85vh,calc(100dvh-4rem))] max-md:translate-y-0'
+              : 'max-md:fixed max-md:left-0 max-md:right-0 max-md:bottom-0 max-md:z-30 max-md:translate-y-full max-md:pointer-events-none max-md:invisible'
+          }`}
+          style={filtersOpen ? { paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' } : undefined}
+        >
+          <div className="md:hidden flex items-center gap-2 -mt-1 -mx-1 pb-2 border-b">
+            <span className="flex-1 text-base font-semibold px-2">{mobilePanel === 'search' ? t('ui.search') : t('ui.filters')}</span>
+            <button type="button" onClick={() => setMobilePanel(null)} className="flex items-center justify-center min-w-11 min-h-11 rounded-full hover:bg-gray-100" aria-label={t('ui.close')} data-testid="mobile-filters-close">
+              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </div>
           <label className="block text-sm font-medium">{t('search.label')}
-            <input className="input mt-1" value={q} placeholder={t('search.placeholder')} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} aria-autocomplete="list" />
+            <input ref={searchInputRef} className="input mt-1" value={q} placeholder={t('search.placeholder')} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} aria-autocomplete="list" data-testid="mun-search" />
           </label>
           {open && hits.length > 0 && (
             <ul className="border rounded-lg bg-white shadow max-h-48 overflow-auto" role="listbox">
               {hits.map((m) => (
-                <li key={m.codigo}><button className="w-full text-left px-3 py-2 hover:bg-primary-50" onClick={() => { setMun(m.codigo); setQ(m.nome); setOpen(false); }}>{m.nome}</button></li>
+                <li key={m.codigo}><button className="w-full text-left px-3 min-h-11 hover:bg-primary-50" onClick={() => { setMun(m.codigo); setQ(m.nome); setOpen(false); setMobilePanel(null); }}>{m.nome}</button></li>
               ))}
             </ul>
           )}
@@ -192,7 +260,7 @@ export function ProjetaApp() {
             <div className="text-sm font-medium mb-1">{t('horizon.label')}</div>
             <div className="flex flex-wrap gap-1">
               {[['3m', 'm3'], ['6m', 'm6'], ['1a', 'y1'], ['2a', 'y2'], ['3a', 'y3']].map(([id, key]) => (
-                <button key={id} onClick={() => setHorizon(id)} aria-pressed={horizon === id} className={`px-2 py-1 rounded text-sm ${horizon === id ? 'bg-primary-600 text-white' : 'bg-gray-100'}`}>{t(`horizon.${key}`)}</button>
+                <button key={id} onClick={() => setHorizon(id)} aria-pressed={horizon === id} className={`px-3 min-h-11 rounded text-sm ${horizon === id ? 'bg-primary-600 text-white' : 'bg-gray-100'}`}>{t(`horizon.${key}`)}</button>
               ))}
             </div>
           </div>
@@ -200,7 +268,7 @@ export function ProjetaApp() {
             <div className="text-sm font-medium mb-1">{t('proj.titleCenario')}</div>
             <div className="flex flex-wrap gap-1">
               {(['base', 'otimista', 'critico'] as const).map((id) => (
-                <button key={id} onClick={() => setCenario(id)} aria-pressed={mapScenario === id} className={`px-2 py-1 rounded text-sm ${mapScenario === id ? 'bg-primary-600 text-white' : 'bg-gray-100'}`}>{t(`proj.${id}`)}</button>
+                <button key={id} onClick={() => setCenario(id)} aria-pressed={mapScenario === id} className={`px-3 min-h-11 rounded text-sm ${mapScenario === id ? 'bg-primary-600 text-white' : 'bg-gray-100'}`}>{t(`proj.${id}`)}</button>
               ))}
             </div>
             <p className="text-xs text-gray-500 mt-1">{t('proj.note')}</p>
@@ -227,73 +295,18 @@ export function ProjetaApp() {
                 <input className="input" placeholder={t('query.max')} value={qMax} onChange={(e) => setQMax(e.target.value)} />
               </div>
               <button className="btn btn-secondary w-full" onClick={exportCsv}>{t('query.export')}</button>
-            </div>
-          )}
-        </aside>
-        <div className="flex-1 relative min-h-[50vh]">
-          {active !== 'metodologia' && (
-            <DengueMap
-              level={mapLevel}
-              metric={mapMetric}
-              horizon={mapHorizon}
-              scenario={mapScenario}
-              macro={macro}
-              selectedMunicipality={mun}
-              allowedCodes={consultaCodes}
-              onFeatureClick={(info) => {
-                if (info.level === 'municipio' && info.codigo) setMun(info.codigo);
-                else if (info.level === 'macro' && info.codigo) setMacro(info.codigo);
-                else if (info.level === 'regiao' && info.macro) setMacro(info.macro);
-              }}
-            />
-          )}
-          {active !== 'metodologia' && (
-            <div className="absolute bottom-4 left-4 bg-white rounded-lg shadow p-3 text-sm max-w-xs z-10 pointer-events-none">
-              <div className="font-semibold mb-1">{t(`legend.title_${mapMetric}`)}</div>
-              {mapMetric === 'risco' || mapMetric === 'inc' ? (
-                (['baixo', 'moderado', 'alto', 'muito_alto', 'sem_dado'] as const).map((k) => (
-                  <div key={k} className="flex items-center gap-2"><span className="w-5 h-3 rounded" style={{ background: RISK_COLOR[k] }} />{t(`risk.${k}`)}</div>
-                ))
-              ) : (
-                <p className="text-xs text-gray-600">{t(`legend.scale_${mapMetric}`)}</p>
-              )}
-              <p className="text-xs text-gray-500 mt-1">{mapHorizon === '3m' ? t('legend.hint') : t('legend.hintScenario')}</p>
-            </div>
-          )}
-          {active === 'panorama' && (
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 w-[min(640px,92%)] pointer-events-none">
-              <div className="card pointer-events-auto">
-                <h2 className="font-bold text-lg">{t('panorama.question')}</h2>
-                <p className="text-3xl font-bold text-primary-700 mt-1">{list ? high : '…'} <span className="text-base font-medium text-gray-600">{t('panorama.high')}</span></p>
+              <div className="md:hidden text-sm space-y-1">
+                <div className="font-semibold">{queryRows().length} {t('query.rows')}</div>
+                {queryRows().slice(0, 30).map((m) => (
+                  <button key={m.codigo} className="w-full text-left py-2 min-h-11 border-b hover:bg-gray-50" onClick={() => { setMun(m.codigo); setMobilePanel(null); }}>
+                    {m.nome} <span className="text-gray-500">{m.inc3 ?? '—'}</span>
+                  </button>
+                ))}
               </div>
             </div>
           )}
-          {active === 'metodologia' && (
-            <div className="absolute inset-0 overflow-y-auto bg-gray-50 p-4 md:p-8">
-              <Metodologia t={t} meta={meta} cov={cov} locale={locale} />
-            </div>
-          )}
-          {active === 'consultas' && (
-            <div className="absolute top-3 right-3 w-80 max-h-[70%] overflow-auto card pointer-events-auto text-sm">
-              <div className="font-semibold mb-2">{queryRows().length} {t('query.rows')}</div>
-              {queryRows().slice(0, 30).map((m) => (
-                <button key={m.codigo} className="w-full text-left py-1 border-b hover:bg-gray-50" onClick={() => setMun(m.codigo)}>
-                  {m.nome} <span className="text-gray-500">{m.inc3 ?? '—'}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          {mun && active !== 'metodologia' && (
-            <MunPanel
-              detail={detail} t={t} fmt={fmt} sub={sub} setSub={setSub} onClose={() => setMun(null)}
-              horizon={horizon || '3m'} sens={sens} esgotoExtra={esgotoExtra} setEsgotoExtra={setEsgotoExtra}
-              doses={doses} kits={kits} hosp={hosp} priceDose={priceDose} setPriceDose={setPriceDose}
-              priceKit={priceKit} setPriceKit={setPriceKit} cover={cover} setCover={setCover} assumptions={assumptions}
-              locale={locale}
-            />
-          )}
           {active === 'comparar' && (
-            <div className="absolute top-3 right-3 w-96 card pointer-events-auto space-y-2">
+            <div className="card space-y-2 md:hidden">
               <h3 className="font-semibold">{t('compare.title')}</h3>
               <select className="input" value={cmp} onChange={(e) => setCmp(e.target.value)}>
                 <option value="">{t('compare.b')}</option>
@@ -312,7 +325,135 @@ export function ProjetaApp() {
             </div>
           )}
           {active === 'panorama' && (
-            <ol className="absolute bottom-4 right-4 w-72 max-h-64 overflow-auto card text-sm pointer-events-auto">
+            <ol className="md:hidden text-sm space-y-1">
+              <div className="font-semibold mb-1">{t('panorama.top')}</div>
+              {top.map(({ m, v }, i) => (
+                <li key={m.codigo}><button className="w-full text-left py-2 min-h-11 hover:underline" onClick={() => { setMun(m.codigo); setMobilePanel(null); }}>{i + 1}. {m.nome} — {fmt.format(v.inc || 0)}</button></li>
+              ))}
+            </ol>
+          )}
+        </aside>
+        <div className="flex-1 relative min-h-0 min-w-0" data-testid="map-stage">
+          {active !== 'metodologia' && (
+            <DengueMap
+              level={mapLevel}
+              metric={mapMetric}
+              horizon={mapHorizon}
+              scenario={mapScenario}
+              macro={macro}
+              selectedMunicipality={mun}
+              allowedCodes={consultaCodes}
+              onFeatureClick={(info) => {
+                setMobilePanel(null);
+                if (info.level === 'municipio' && info.codigo) setMun(info.codigo);
+                else if (info.level === 'macro' && info.codigo) setMacro(info.codigo);
+                else if (info.level === 'regiao' && info.macro) setMacro(info.macro);
+              }}
+            />
+          )}
+          {active !== 'metodologia' && (
+            <div className="hidden md:block absolute bottom-4 left-4 bg-white rounded-lg shadow p-3 text-sm max-w-xs z-10 pointer-events-none">
+              <div className="font-semibold mb-1">{t(`legend.title_${mapMetric}`)}</div>
+              {mapMetric === 'risco' || mapMetric === 'inc' ? (
+                (['baixo', 'moderado', 'alto', 'muito_alto', 'sem_dado'] as const).map((k) => (
+                  <div key={k} className="flex items-center gap-2"><span className="w-5 h-3 rounded" style={{ background: RISK_COLOR[k] }} />{t(`risk.${k}`)}</div>
+                ))
+              ) : (
+                <p className="text-xs text-gray-600">{t(`legend.scale_${mapMetric}`)}</p>
+              )}
+              <p className="text-xs text-gray-500 mt-1">{mapHorizon === '3m' ? t('legend.hint') : t('legend.hintScenario')}</p>
+            </div>
+          )}
+          {active !== 'metodologia' && (
+            <button
+              type="button"
+              className="md:hidden absolute z-10 left-3 flex items-center gap-2 bg-white/95 shadow-lg rounded-full pl-3 pr-3 min-h-11 max-w-[calc(100%-5.5rem)]"
+              style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+              onClick={() => togglePanel('legend')}
+              aria-expanded={mobilePanel === 'legend'}
+              data-testid="mobile-legend-chip"
+            >
+              <span className="flex gap-0.5 shrink-0" aria-hidden="true">
+                {(['baixo', 'moderado', 'alto', 'muito_alto'] as const).map((k) => (
+                  <span key={k} className="w-2.5 h-2.5 rounded-full" style={{ background: RISK_COLOR[k] }} />
+                ))}
+              </span>
+              <span className="text-sm font-medium truncate">{t('ui.legend')}</span>
+            </button>
+          )}
+          {active !== 'metodologia' && (
+            <div
+              className="md:hidden absolute z-10 flex flex-col gap-2"
+              style={{ top: '0.75rem', right: 'max(0.75rem, env(safe-area-inset-right))' }}
+              data-testid="mobile-toolbar"
+            >
+              <MapIconButton label={t('ui.search')} active={mobilePanel === 'search'} onClick={() => togglePanel('search')} testId="mobile-btn-search">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="M20 20l-3-3" /></svg>
+              </MapIconButton>
+              <MapIconButton label={t('ui.filters')} active={mobilePanel === 'filters'} onClick={() => togglePanel('filters')} testId="mobile-btn-filters">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" d="M4 6h16M7 12h10M10 18h4" /></svg>
+              </MapIconButton>
+              <MapIconButton label={t('ui.legend')} active={mobilePanel === 'legend'} onClick={() => togglePanel('legend')} testId="mobile-btn-legend">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" d="M5 7h14M5 12h14M5 17h10" /></svg>
+              </MapIconButton>
+              <MapIconButton label={t('ui.info')} active={mobilePanel === 'info'} onClick={() => togglePanel('info')} testId="mobile-btn-info">
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path strokeLinecap="round" d="M12 11v6M12 8h.01" /></svg>
+              </MapIconButton>
+            </div>
+          )}
+          {active === 'panorama' && (
+            <div className="absolute z-10 left-3 right-16 top-3 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[min(640px,92%)] pointer-events-none">
+              <div className="bg-white/95 md:bg-white shadow rounded-xl px-3 py-2 md:p-4 pointer-events-auto">
+                <h2 className="hidden md:block font-bold text-lg">{t('panorama.question')}</h2>
+                <p className="text-base md:text-3xl font-bold text-primary-700 md:mt-1">{list ? high : '…'} <span className="text-xs md:text-base font-medium text-gray-600">{t('panorama.high')}</span></p>
+              </div>
+            </div>
+          )}
+          {active === 'metodologia' && (
+            <div className="absolute inset-0 overflow-y-auto bg-gray-50 p-4 md:p-8">
+              <Metodologia t={t} meta={meta} cov={cov} locale={locale} />
+            </div>
+          )}
+          {active === 'consultas' && (
+            <div className="hidden md:block absolute top-3 right-3 w-80 max-h-[70%] overflow-auto card pointer-events-auto text-sm">
+              <div className="font-semibold mb-2">{queryRows().length} {t('query.rows')}</div>
+              {queryRows().slice(0, 30).map((m) => (
+                <button key={m.codigo} className="w-full text-left py-1 border-b hover:bg-gray-50" onClick={() => setMun(m.codigo)}>
+                  {m.nome} <span className="text-gray-500">{m.inc3 ?? '—'}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {mun && active !== 'metodologia' && (
+            <MunPanel
+              detail={detail} t={t} fmt={fmt} sub={sub} setSub={setSub} onClose={() => setMun(null)}
+              horizon={horizon || '3m'} sens={sens} esgotoExtra={esgotoExtra} setEsgotoExtra={setEsgotoExtra}
+              doses={doses} kits={kits} hosp={hosp} priceDose={priceDose} setPriceDose={setPriceDose}
+              priceKit={priceKit} setPriceKit={setPriceKit} cover={cover} setCover={setCover} assumptions={assumptions}
+              locale={locale}
+            />
+          )}
+          {active === 'comparar' && (
+            <div className="hidden md:block absolute top-3 right-3 w-96 card pointer-events-auto space-y-2">
+              <h3 className="font-semibold">{t('compare.title')}</h3>
+              <select className="input" value={cmp} onChange={(e) => setCmp(e.target.value)}>
+                <option value="">{t('compare.b')}</option>
+                {(list || []).slice().sort((a, b) => a.nome.localeCompare(b.nome)).map((m) => <option key={m.codigo} value={m.codigo}>{m.nome}</option>)}
+              </select>
+              {detail && cmpDetail && (
+                <table className="w-full text-sm">
+                  <thead><tr><th></th><th>{detail.nome}</th><th>{cmpDetail.nome}</th></tr></thead>
+                  <tbody>
+                    <tr><td>{t('query.inc')}</td><td>{fmt.format(detail.projecao.reduce((s, p) => s + (p.inc_p50 || 0), 0))}</td><td>{fmt.format(cmpDetail.projecao.reduce((s, p) => s + (p.inc_p50 || 0), 0))}</td></tr>
+                    <tr><td>{t('vuln.esgoto')}</td><td>{detail.esgoto ?? '—'}</td><td>{cmpDetail.esgoto ?? '—'}</td></tr>
+                    <tr><td>{t('vuln.lixo')}</td><td>{detail.lixo ?? '—'}</td><td>{cmpDetail.lixo ?? '—'}</td></tr>
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+          {active === 'panorama' && (
+            <ol className="hidden md:block absolute bottom-4 right-4 w-72 max-h-64 overflow-auto card text-sm pointer-events-auto">
               <div className="font-semibold mb-1">{t('panorama.top')}</div>
               {top.map(({ m, v }, i) => (
                 <li key={m.codigo}><button className="w-full text-left py-0.5 hover:underline" onClick={() => setMun(m.codigo)}>{i + 1}. {m.nome} — {fmt.format(v.inc || 0)}</button></li>
@@ -321,19 +462,53 @@ export function ProjetaApp() {
           )}
         </div>
       </div>
-      <nav className="md:hidden border-t bg-white overflow-x-auto flex" aria-label="tabs">
-        {TABS.map((id) => (
-          <button key={id} onClick={() => setTab(id)} className={`px-3 py-2 text-xs whitespace-nowrap ${active === id ? 'text-primary-700 font-semibold' : 'text-gray-600'}`}>{t(`tabs.${id}`)}</button>
-        ))}
-      </nav>
-      <footer className="bg-gray-800 text-gray-200 text-xs px-4 py-2">{t('app.funding')}</footer>
+      <footer className="hidden md:block bg-gray-800 text-gray-200 text-xs px-4 py-2">{t('app.funding')}</footer>
+
+      <BottomSheet open={mobilePanel === 'menu'} title={t('ui.menu')} onClose={() => setMobilePanel(null)} closeLabel={t('ui.close')} testId="mobile-menu-sheet">
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-gray-500">{t('ui.tabs')}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {TABS.map((id) => (
+              <button key={id} onClick={() => { setTab(id); setMobilePanel(id === 'metodologia' ? null : 'filters'); }} className={`min-h-11 rounded-lg px-3 text-sm font-medium ${active === id ? 'bg-primary-600 text-white' : 'bg-gray-100'}`}>
+                {t(`tabs.${id}`)}
+              </button>
+            ))}
+          </div>
+          <a href={locale === 'en' ? '/en/about' : '/pt/sobre'} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('about.nav')}</a>
+          <a href={locale === 'en' ? '/en/como-calculamos' : '/pt/como-calculamos'} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('panel.how')}</a>
+          <a href={locale === 'pt' ? '/en' : '/'} className="flex items-center justify-center min-h-11 rounded-lg bg-gray-100 font-semibold" hrefLang={other}>{other.toUpperCase()}</a>
+          <p className="text-xs text-gray-600 pt-2">{t('app.funding')}</p>
+        </div>
+      </BottomSheet>
+      <BottomSheet open={mobilePanel === 'legend'} title={t('ui.legend')} onClose={() => setMobilePanel(null)} closeLabel={t('ui.close')} testId="mobile-legend-sheet">
+        <div className="space-y-2 text-sm">
+          <div className="font-semibold">{t(`legend.title_${mapMetric}`)}</div>
+          {mapMetric === 'risco' || mapMetric === 'inc' ? (
+            (['baixo', 'moderado', 'alto', 'muito_alto', 'sem_dado'] as const).map((k) => (
+              <div key={k} className="flex items-center gap-2 min-h-11"><span className="w-6 h-4 rounded" style={{ background: RISK_COLOR[k] }} />{t(`risk.${k}`)}</div>
+            ))
+          ) : (
+            <p className="text-gray-600">{t(`legend.scale_${mapMetric}`)}</p>
+          )}
+          <p className="text-xs text-gray-500">{mapHorizon === '3m' ? t('legend.hint') : t('legend.hintScenario')}</p>
+        </div>
+      </BottomSheet>
+      <BottomSheet open={mobilePanel === 'info'} title={t('ui.info')} onClose={() => setMobilePanel(null)} closeLabel={t('ui.close')} testId="mobile-info-sheet">
+        <div className="space-y-3 text-sm">
+          <p className="text-base font-semibold">{t('app.title')}</p>
+          <p>{t('about.lead')}</p>
+          <p className="text-gray-600">{t('app.funding')}</p>
+          <a href={locale === 'en' ? '/en/about' : '/pt/sobre'} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('about.nav')}</a>
+          <a href={locale === 'en' ? '/en/como-calculamos' : '/pt/como-calculamos'} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('panel.how')}</a>
+        </div>
+      </BottomSheet>
     </div>
   );
 }
 
 function MunPanel(props: any) {
   const { detail, t, fmt, sub, setSub, onClose, horizon, sens, doses, kits, hosp, priceDose, setPriceDose, priceKit, setPriceKit, cover, setCover, esgotoExtra, setEsgotoExtra, assumptions, locale } = props;
-  if (!detail) return <aside className="absolute right-0 top-0 h-full w-full md:w-96 bg-white shadow-xl p-4">…</aside>;
+  if (!detail) return <aside className="absolute right-0 top-0 h-full w-full md:w-96 bg-white shadow-xl p-4 max-md:top-auto max-md:max-h-[85vh] max-md:rounded-t-2xl">…</aside>;
   const projCases = detail.projecao.reduce((s: number, p: any) => s + p.p50, 0) * (1 + sens);
   const years = horizon === '6m' ? 0.5 : horizon === '1a' ? 1 : horizon === '2a' ? 2 : horizon === '3a' ? 3 : null;
   const scenario = years ? detail.cenarios.base * years : projCases;
@@ -342,7 +517,7 @@ function MunPanel(props: any) {
     ...detail.projecao.map((p: any) => ({ x: `${p.ano}-${String(p.mes).padStart(2, '0')}`, casos: null, inf: p.p50, sup: p.p975 })),
   ];
   return (
-    <aside className="absolute right-0 top-0 bottom-0 md:bottom-auto md:h-full w-full md:w-[26rem] bg-white shadow-2xl border-l z-20 flex flex-col max-h-[85vh] md:max-h-none">
+    <aside className="absolute right-0 top-0 bottom-0 md:bottom-auto md:h-full w-full md:w-[26rem] bg-white shadow-2xl border-l z-30 flex flex-col max-h-[85vh] md:max-h-none max-md:top-auto max-md:rounded-t-2xl" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="p-3 border-b">
         <div className="flex justify-between gap-2">
           <div>

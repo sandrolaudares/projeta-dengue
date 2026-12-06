@@ -69,6 +69,9 @@ export function DengueMap({
       });
       mapRef.current = map;
       if (typeof window !== 'undefined') window.__dengueMap = map;
+      const ro = new ResizeObserver(() => { try { map.resize(); } catch { /* ignore */ } });
+      if (containerRef.current) ro.observe(containerRef.current);
+      map._resizeObserver = ro;
       map.on('load', () => {
         map.addSource('mg', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({
@@ -110,6 +113,7 @@ export function DengueMap({
     return () => {
       dead = true;
       readyRef.current = false;
+      try { map?._resizeObserver?.disconnect(); } catch { /* ignore */ }
       map?.remove();
       mapRef.current = null;
       if (typeof window !== 'undefined' && window.__dengueMap === map) {

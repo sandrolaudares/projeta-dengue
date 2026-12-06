@@ -101,3 +101,23 @@
     display: none !important;
   }
 }
+
+
+html, body {
+  overflow-x: hidden;
+}
+
+/* Mobile shell: fill the visual viewport and honour notches */
+.app-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+@media (max-width: 767px) {
+  .touch-target,
+  .input,
+  select.input,
+  .btn {
+    min-height: 44px;
+  }
+}

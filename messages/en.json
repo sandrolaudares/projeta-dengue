@@ -170,5 +170,16 @@
     "enter": "Enter",
     "developed": "Developed by Sandro Laudares, Rafael Lara Mazoni Andrade and Paulo Fernando Braga Carvalho",
     "close": "Close and enter"
+  },
+  "ui": {
+    "menu": "Menu",
+    "filters": "Filters and layers",
+    "search": "Find a municipality",
+    "legend": "Legend",
+    "info": "Information",
+    "close": "Close",
+    "tabs": "Sections",
+    "expandLegend": "Open legend",
+    "collapseLegend": "Collapse legend"
   }
 }
