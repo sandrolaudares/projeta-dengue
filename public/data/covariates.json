@@ -42,7 +42,9 @@
   {
     "id": "escolaridade_renda",
     "family": "forma_urbana",
-    "status": "indisponivel"
+    "status": "parcial",
+    "note_pt": "Rendimento médio nominal do trabalho (Censo 2022, SIDRA 10280, variável 13536) nos 853 municípios. Não é a renda domiciliar per capita.",
+    "note_en": "Mean nominal earnings of employed people (2022 Census, SIDRA table 10280, variable 13536) for all 853 municipalities. Not household per capita income."
   },
   {
     "id": "mapbiomas_urbano",
@@ -52,12 +54,16 @@
   {
     "id": "snis",
     "family": "infraestrutura",
-    "status": "indisponivel"
+    "status": "parcial",
+    "note_pt": "SNIS água e esgoto (Base dos Dados, br_mdr_snis.municipio_agua_esgoto): atendimento total de água, coleta de esgoto e perda na distribuição. 850 municípios; último ano com dado entre 2011 e 2022.",
+    "note_en": "SNIS water and sewage (Base dos Dados, br_mdr_snis.municipio_agua_esgoto): total water coverage, sewage collection and distribution loss. 850 municipalities; latest year with data between 2011 and 2022."
   },
   {
     "id": "ivs",
     "family": "infraestrutura",
-    "status": "indisponivel"
+    "status": "parcial",
+    "note_pt": "IVS e subíndices infraestrutura, capital humano e renda/trabalho, Atlas IPEA (base municipal, total cor/sexo/domicílio). 853 municípios no ano 2010, o mais recente do arquivo. A série municipal até 2022 não veio nesse zip.",
+    "note_en": "IVS and the infrastructure, human-capital and income/work sub-indices, IPEA Atlas municipal file, total race/sex/household. All 853 municipalities in 2010, the latest year in the file. A municipal series through 2022 was not in that zip."
   },
   {
     "id": "sorotipo",
@@ -87,7 +93,9 @@
   {
     "id": "era5",
     "family": "clima",
-    "status": "parcial"
+    "status": "parcial",
+    "note_pt": "Amostra ERA5 (ARCO no Google Cloud) no centróide, dia 15 às 12 UTC, 2015–2021, 853 municípios. Não é a média mensal. 2022 devolveu HTTP 404 nesse zarr. A série mensal usada no modelo continua NASA POWER.",
+    "note_en": "ERA5 sample (ARCO on Google Cloud) at the centroid, day 15 at 12 UTC, 2015–2021, all 853 municipalities. Not the monthly mean. 2022 returned HTTP 404 on that zarr. The monthly series in the model remains NASA POWER."
   },
   {
     "id": "oni",
@@ -102,17 +110,23 @@
   {
     "id": "ndvi",
     "family": "sensoriamento",
-    "status": "indisponivel"
+    "status": "parcial",
+    "note_pt": "MODIS 13A1 (Planetary Computer), média zonal no overview de ~500 m, 853 municípios, 2015–2026. Agosto, setembro e outubro de 2025 não tinham cena no catálogo.",
+    "note_en": "MODIS 13A1 (Planetary Computer), zonal mean on the ~500 m overview, all 853 municipalities, 2015–2026. August, September and October 2025 had no scene in the catalog."
   },
   {
     "id": "srtm",
     "family": "sensoriamento",
-    "status": "indisponivel"
+    "status": "parcial",
+    "note_pt": "Copernicus DEM 30 m (Planetary Computer), mínimo, média e máximo de 9 pontos no retângulo do município, 853 municípios. Não é a estatística zonal do polígono. O id segue o nome antigo SRTM.",
+    "note_en": "Copernicus DEM 30 m (Planetary Computer), min, mean and max of 9 points in the municipality box, all 853. Not a polygon zonal statistic. The id keeps the old SRTM name."
   },
   {
     "id": "floresta",
     "family": "sensoriamento",
-    "status": "indisponivel"
+    "status": "parcial",
+    "note_pt": "MapBiomas coleção 11, planilhas municipais: hectares de vegetação secundária em 2024 e desmatamento anual em 2024, 853 municípios. Não é a área da classe floresta.",
+    "note_en": "MapBiomas collection 11 municipal tables: hectares of secondary vegetation in 2024 and annual deforestation in 2024, all 853 municipalities. Not the forest-class area."
   },
   {
     "id": "vizinhanca",
@@ -127,6 +141,8 @@
   {
     "id": "cnes",
     "family": "mobilidade",
-    "status": "indisponivel"
+    "status": "parcial",
+    "note_pt": "CNES de junho de 2024 (PySUS): estabelecimentos (ST), leitos SUS (LT, QT_SUS) e equipes tipo 70 (EP). Por 100 mil habitantes. Um mês, não a série mensal.",
+    "note_en": "CNES for June 2024 (PySUS): establishments (ST), SUS beds (LT, QT_SUS) and type-70 teams (EP), per 100,000 people. One month, not a monthly series."
   }
 ]

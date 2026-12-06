@@ -64,3 +64,5 @@ etl/models/**
 *.swo
 *~
 catboost_info/
+artifacts/
+lightning_logs/

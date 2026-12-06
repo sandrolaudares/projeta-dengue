@@ -118,7 +118,7 @@ export function Didactic() {
         <h2 className="text-xl font-semibold">9. {en ? 'Limits and care' : 'Limitações e cuidados'}</h2>
         <ul className="list-disc ml-5 text-sm space-y-1 mt-2">
           <li>{en ? 'A municipality with almost no dengue is flagged as low confidence.' : 'Município com quase nenhuma dengue recebe o aviso de baixa confiança.'}</li>
-          <li>{en ? 'Satellite greenness (NDVI) and forest loss were not available without a login, so they are absent.' : 'O verde de satélite (NDVI) e a perda de floresta não estavam disponíveis sem login, então ficaram de fora.'}</li>
+          <li>{en ? 'MODIS NDVI is a zonal mean (500 m overview) for 2015–2026, except August–October 2025, when the catalog had no scene. Forest is MapBiomas collection 11 secondary vegetation and annual deforestation, not the full forest class. Elevation is a 9-point Copernicus DEM sample, not a polygon zonal statistic.' : 'O NDVI MODIS é a média zonal (overview de 500 m) de 2015 a 2026, exceto agosto–outubro de 2025, quando o catálogo não tinha cena. Floresta aqui é vegetação secundária e desmatamento anual do MapBiomas coleção 11, não a classe de floresta inteira. A elevação é uma amostra de 9 pontos do Copernicus DEM, não a estatística zonal do polígono.'}</li>
           <li>{en ? 'Health regions follow the SES-MG 2026 spreadsheet (PDR review, 2025 adjustment): 16 macroregions and 89 health regions, all 853 municipalities.' : 'As regiões de saúde seguem a planilha da SES-MG de 2026 (PDR, ajuste 2025): 16 macrorregiões e 89 microrregiões, nos 853 municípios.'}</li>
           <li>{en ? 'Serotype is filled in on only a small share of notifications.' : 'O sorotipo está preenchido só numa parte pequena das notificações.'}</li>
         </ul>

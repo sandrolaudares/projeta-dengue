@@ -26,17 +26,22 @@ PAIRS = [(0.25, 0.75, 0.50), (0.10, 0.90, 0.20), (0.025, 0.975, 0.05)]
 HIST = ["lag1", "lag2", "lag3", "lag12", "roll3", "roll12", "sin", "cos"]
 IMM = ["inc_c12", "inc_c60"]
 SERO = ["sero_n", "sero_new"]
-SOCIO = ["logpop", "densidade", "agua", "esgoto", "lixo", "p0_19", "p60"]
-CLIM = ["temp_l1", "temp_l2", "temp_l3", "rain_l1", "rain_l2", "rain_l3", "rain_anom", "rh_l1", "dew_l1", "thermal_l1", "oni_l1"]
+SOCIO = ["logpop", "densidade", "agua", "esgoto", "lixo", "p0_19", "p60",
+         "renda_log", "ivs", "ivs_infra", "ivs_humano", "ivs_renda_sub",
+         "snis_agua", "snis_esgoto", "snis_perda", "cnes_pc", "leitos_pc", "equipes_pc"]
+CLIM = ["temp_l1", "temp_l2", "temp_l3", "rain_l1", "rain_l2", "rain_l3", "rain_anom",
+        "rh_l1", "dew_l1", "thermal_l1", "oni_l1", "era5_l1"]
+AMBI = ["ndvi_l1", "elev_mean", "veg_sec_ha", "desmat_ha"]
 SPATIAL = ["nei_l1"]
-INTER = ["esg_x_rain", "lixo_x_thermal"]
-FULL = HIST + IMM + SERO + SOCIO + CLIM + SPATIAL + INTER
+INTER = ["esg_x_rain", "lixo_x_thermal", "ndvi_x_ivs"]
+FULL = HIST + IMM + SERO + SOCIO + CLIM + AMBI + SPATIAL + INTER
 FAMILIES = {
     "historico": HIST,
     "imunidade": HIST + IMM,
     "sorotipo": HIST + SERO,
     "socioeconomia": HIST + SOCIO,
     "clima": HIST + CLIM,
+    "ambiente": HIST + AMBI,
     "espacial": HIST + SPATIAL,
     "interacao": HIST + INTER,
     "completo": FULL,
@@ -55,6 +60,63 @@ def regions():
     return out.drop_duplicates("codigo")
 
 
+def _static(path: Path, cols: list[str]) -> pd.DataFrame | None:
+    if not path.exists():
+        return None
+    d = pd.read_parquet(path)
+    d["codigo"] = d.codigo.astype(str).str[:6]
+    keep = ["codigo"] + [c for c in cols if c in d.columns]
+    return d[keep].drop_duplicates("codigo")
+
+
+def attach(panel: pd.DataFrame) -> pd.DataFrame:
+    """Junta covariáveis reais já materializadas. Coluna ausente fica de fora do modelo."""
+    panel = panel.copy()
+    panel["codigo"] = panel.codigo.astype(str).str[:6]
+    merges = [
+        (PROC / "renda.parquet", ["renda_trabalho_2022"]),
+        (PROC / "dem.parquet", ["elev_mean"]),
+        (PROC / "mapbiomas.parquet", ["veg_secundaria_ha_2024", "desmat_ha_2024"]),
+        (PROC / "snis.parquet", ["indice_atendimento_total_agua", "indice_coleta_esgoto", "indice_perda_distribuicao_agua"]),
+        (PROC / "cnes_2024.parquet", ["estab", "QT_SUS", "equipes_esf"]),
+        (PROC / "ivs.parquet", ["ivs", "ivs_infra", "ivs_humano", "ivs_renda"]),
+    ]
+    for path, cols in merges:
+        extra = _static(path, cols)
+        if extra is not None:
+            panel = panel.merge(extra, on="codigo", how="left")
+    if "renda_trabalho_2022" in panel.columns:
+        panel["renda_log"] = np.log1p(pd.to_numeric(panel["renda_trabalho_2022"], errors="coerce"))
+    if "ivs_renda" in panel.columns:
+        panel = panel.rename(columns={"ivs_renda": "ivs_renda_sub"})
+    for src, dst in [
+        ("veg_secundaria_ha_2024", "veg_sec_ha"),
+        ("desmat_ha_2024", "desmat_ha"),
+        ("indice_atendimento_total_agua", "snis_agua"),
+        ("indice_coleta_esgoto", "snis_esgoto"),
+        ("indice_perda_distribuicao_agua", "snis_perda"),
+    ]:
+        if src in panel.columns:
+            panel[dst] = pd.to_numeric(panel[src], errors="coerce")
+    if "estab" in panel.columns:
+        panel["cnes_pc"] = pd.to_numeric(panel["estab"], errors="coerce") / panel["pop"].clip(lower=1) * 1e5
+    if "QT_SUS" in panel.columns:
+        panel["leitos_pc"] = pd.to_numeric(panel["QT_SUS"], errors="coerce").fillna(0) / panel["pop"].clip(lower=1) * 1e5
+    if "equipes_esf" in panel.columns:
+        panel["equipes_pc"] = pd.to_numeric(panel["equipes_esf"], errors="coerce").fillna(0) / panel["pop"].clip(lower=1) * 1e5
+    ndvi_path = PROC / "ndvi_monthly.parquet"
+    if ndvi_path.exists():
+        nd = pd.read_parquet(ndvi_path)
+        nd["codigo"] = nd.codigo.astype(str).str[:6]
+        panel = panel.merge(nd[["codigo", "ano", "mes", "ndvi"]], on=["codigo", "ano", "mes"], how="left")
+    era_path = PROC / "era5_t2m_sample.parquet"
+    if era_path.exists():
+        era = pd.read_parquet(era_path)
+        era["codigo"] = era.codigo.astype(str).str[:6]
+        panel = panel.merge(era[["codigo", "ano", "mes", "era5_t2m"]], on=["codigo", "ano", "mes"], how="left")
+    return panel
+
+
 def engineer(panel: pd.DataFrame) -> pd.DataFrame:
     panel = panel.sort_values(["codigo", "t"]).copy()
     g = panel.groupby("codigo", sort=False)
@@ -62,6 +124,24 @@ def engineer(panel: pd.DataFrame) -> pd.DataFrame:
     panel["temp_l3"] = g["temp"].shift(3)
     panel["rain_l2"] = g["rain"].shift(2)
     panel["rain_l3"] = g["rain"].shift(3)
+    if "ndvi" in panel.columns:
+        panel["ndvi_l1"] = g["ndvi"].shift(1)
+    if "era5_t2m" in panel.columns:
+        panel["era5_l1"] = g["era5_t2m"].shift(1)
+    if "ndvi_l1" in panel.columns and "ivs" in panel.columns:
+        panel["ndvi_x_ivs"] = panel["ndvi_l1"] * panel["ivs"]
+    oni_path = RAW / "oni.txt"
+    if oni_path.exists():
+        oni = pd.read_csv(oni_path, sep=r"\s+")
+        oni.columns = [str(c).strip() for c in oni.columns]
+        seas = {"DJF": 1, "JFM": 2, "FMA": 3, "MAM": 4, "AMJ": 5, "MJJ": 6,
+                "JJA": 7, "JAS": 8, "ASO": 9, "SON": 10, "OND": 11, "NDJ": 12}
+        if {"YR", "SEAS", "ANOM"}.issubset(oni.columns):
+            oni["mes"] = oni.SEAS.map(seas)
+            oni = oni.dropna(subset=["mes"])
+            oni["t"] = oni.YR.astype(int) * 12 + oni.mes.astype(int)
+            panel["oni"] = panel.t.map(dict(zip(oni.t, pd.to_numeric(oni.ANOM, errors="coerce"))))
+            panel["oni_l1"] = panel.groupby("codigo", sort=False)["oni"].shift(1)
     # anomalia de chuva: desvio do próprio mês histórico (usa só o passado via expanding por município-mês)
     panel["rain_clim"] = g["rain"].transform(lambda s: s.shift(1).rolling(36, min_periods=6).mean())
     panel["rain_anom"] = panel["rain_l1"] - panel["rain_clim"]
@@ -141,12 +221,24 @@ def coverage(y, lo, hi):
     return float(np.mean((y >= lo) & (y <= hi)))
 
 
-def pack_metrics(y, p50, bands):
-    # bands: dict level -> (lo, hi)
+def _mean(values, weights):
+    values = np.asarray(values, float)
+    if weights is None:
+        return float(np.mean(values))
+    w = np.asarray(weights, float)
+    w = np.where(np.isfinite(w) & (w > 0), w, 0)
+    if w.sum() <= 0:
+        return float(np.mean(values))
+    return float(np.average(values, weights=w))
+
+
+def pack_metrics(y, p50, bands, weights=None):
+    # bands: dict level -> (lo, hi). weights=None é a média municipal; senão, pondera pela população.
     y = np.asarray(y, float)
     p50 = np.asarray(p50, float)
-    mae = float(np.mean(np.abs(y - p50)))
-    rmse = float(np.sqrt(np.mean((y - p50) ** 2)))
+    err = np.abs(y - p50)
+    mae = _mean(err, weights)
+    rmse = float(np.sqrt(_mean((y - p50) ** 2, weights)))
     span = float(np.max(y) - np.min(y)) or np.nan
     lo50, hi50 = bands[0.50]
     lo80, hi80 = bands[0.20]
@@ -156,13 +248,18 @@ def pack_metrics(y, p50, bands):
         lo, hi = np.asarray(lo), np.asarray(hi)
         return (hi - lo) + (2 / alpha) * ((lo - y) * (y < lo) + (y - hi) * (y > hi))
 
-    wis = (0.5 * np.abs(y - p50) + (0.5 / 2) * iscore(lo50, hi50, 0.5)
+    wis = (0.5 * err + (0.5 / 2) * iscore(lo50, hi50, 0.5)
            + (0.2 / 2) * iscore(lo80, hi80, 0.2) + (0.05 / 2) * iscore(lo95, hi95, 0.05)) / 1.5
+    inside = lambda lo, hi: ((y >= np.asarray(lo)) & (y <= np.asarray(hi))).astype(float)
     return {
         "mae": mae, "rmse": rmse,
         "nrmse_range": rmse / span if span and np.isfinite(span) else None,
-        "wis": float(np.mean(wis)),
-        "coverage": {"50": coverage(y, lo50, hi50), "80": coverage(y, lo80, hi80), "95": coverage(y, lo95, hi95)},
+        "wis": _mean(wis, weights),
+        "coverage": {
+            "50": _mean(inside(lo50, hi50), weights),
+            "80": _mean(inside(lo80, hi80), weights),
+            "95": _mean(inside(lo95, hi95), weights),
+        },
         "n": int(len(y)),
     }
 
@@ -229,7 +326,9 @@ def season(panel, origin, label):
         lo, hi = apply_qhat(raw[lo_a], raw[hi_a], groups_t, hats, gq)
         after_bands[mis] = (lo, hi)
     after_cov = {str(int((1 - mis) * 100)): coverage(y, *after_bands[mis]) for _, _, mis in PAIRS}
+    wpop = test["pop"].to_numpy()
     metrics = pack_metrics(y, raw[0.5], after_bands)
+    pop_metrics = pack_metrics(y, raw[0.5], after_bands, wpop)
     # também WIS sem calibração, para comparar
     raw_bands = {mis: (raw[lo], raw[hi]) for lo, hi, mis in [(0.25, 0.75, 0.50), (0.10, 0.90, 0.20), (0.025, 0.975, 0.05)]}
     before_m = pack_metrics(y, raw[0.5], raw_bands)
@@ -252,8 +351,12 @@ def season(panel, origin, label):
                           min_child_samples=40, random_state=42, verbose=-1)
         m.fit(core[present], core.casos)
         p = np.clip(m.predict(test[present]), 0, None)
-        abl.append({"familia": fam, "mae": float(np.mean(np.abs(y - p))),
-                    "nrmse_range": float(np.sqrt(np.mean((y - p) ** 2)) / (np.max(y) - np.min(y) or np.nan))})
+        abl.append({
+            "familia": fam,
+            "mae": float(np.mean(np.abs(y - p))),
+            "mae_pop": _mean(np.abs(y - p), wpop),
+            "nrmse_range": float(np.sqrt(np.mean((y - p) ** 2)) / (np.max(y) - np.min(y) or np.nan)),
+        })
     log.info("%s cobertura antes %s depois %s WIS %.2f", label, before, after_cov, metrics["wis"])
     return {
         "label": label,
@@ -263,6 +366,7 @@ def season(panel, origin, label):
         "wis_after": metrics["wis"],
         "mae": metrics["mae"],
         "nrmse_range": metrics["nrmse_range"],
+        "pop_weighted": pop_metrics,
         "weights": w,
         "pinball_cal": pl,
         "nrmse_regiao": reg_rows,
@@ -336,31 +440,100 @@ def publish(panel):
 
 
 def try_nhits(panel, origin):
-    try:
-        from neuralforecast import NeuralForecast
-        from neuralforecast.models import NHITS
-    except Exception as e:
-        log.warning("N-HiTS indisponível: %s", e)
-        return None
-    core = panel[panel.t < origin].dropna(subset=["lag1"])
-    test = panel[(panel.t >= origin) & (panel.t < origin + 8)]
-    # série mensal global, horizonte 1, janela 12. Amostra de municípios se preciso.
+    """Modelo global N-HiTS, uma origem, com exógenas históricas se existirem.
+
+    Não entra no ensemble publicado: o chamador compara o WIS com o ensemble.
+    """
+    from neuralforecast import NeuralForecast
+    from neuralforecast.losses.pytorch import MQLoss
+    from neuralforecast.models import NHITS
+
+    exog = [c for c in ["temp", "rain", "ndvi", "oni"] if c in panel.columns and panel[c].notna().any()]
     def to_nf(df):
         d = df.copy()
-        d["ds"] = pd.to_datetime(dict(year=d.ano, month=d.mes, day=1))
+        d["ds"] = pd.to_datetime({"year": d.ano, "month": d.mes, "day": 1})
         d = d.rename(columns={"codigo": "unique_id", "casos": "y"})
-        return d[["unique_id", "ds", "y"]].dropna()
-    tr = to_nf(core)
-    model = NHITS(h=1, input_size=12, max_steps=80, scaler_type="robust",
-                  n_blocks=[1, 1], mlp_units=[[64, 64], [64, 64]],
-                  batch_size=512, learning_rate=1e-3, random_seed=42, accelerator="cpu")
+        # neuralforecast recusa NaN; meses sem NDVI ou clima saem da série
+        return d[["unique_id", "ds", "y", *exog]].dropna()
+    model = NHITS(
+        h=1, input_size=12, max_steps=40, scaler_type="robust",
+        stack_types=["identity", "identity", "identity"],
+        n_blocks=[1, 1, 1],
+        mlp_units=[[64, 64], [64, 64], [64, 64]],
+        n_pool_kernel_size=[2, 2, 1],
+        n_freq_downsample=[1, 1, 1],
+        batch_size=512, learning_rate=1e-3, random_seed=42,
+        accelerator="cpu", hist_exog_list=exog,
+        val_check_steps=40,
+        loss=MQLoss(level=[50, 80, 95]),
+    )
     nf = NeuralForecast(models=[model], freq="MS")
-    log.info("treinando N-HiTS")
-    nf.fit(df=tr)
-    # previsão recursiva é cara; avaliamos 1 passo nos meses de teste usando refit não — 
-    # neuralforecast cross-validation
-    cv = nf.cross_validation(df=to_nf(panel[panel.t < origin + 8]), n_windows=8, step_size=1)
-    return cv
+    hist = to_nf(panel[panel.t < origin + 8])
+    log.info("treinando N-HiTS exog=%s linhas=%s", exog, len(hist))
+    cv = nf.cross_validation(df=hist, n_windows=8, step_size=1, refit=False)
+    y = cv["y"].to_numpy()
+    # colunas típicas: NHITS-median, NHITS-lo-80, NHITS-hi-80
+    cols = list(cv.columns)
+    med_col = next((c for c in cols if c.lower().endswith("median") or c == "NHITS"), None)
+    if med_col is None:
+        return cv, {"erro": f"sem coluna de mediana em {cols}", "exog": exog}
+    p50 = np.clip(cv[med_col].to_numpy(), 0, None)
+    def band(level):
+        lo = next((c for c in cols if f"lo-{level}" in c), None)
+        hi = next((c for c in cols if f"hi-{level}" in c), None)
+        if lo is None or hi is None:
+            return None
+        return np.clip(cv[lo].to_numpy(), 0, None), cv[hi].to_numpy()
+    b50, b80, b95 = band(50), band(80), band(95)
+    info = {"exog": exog, "mae": float(np.mean(np.abs(y - p50))), "n": int(len(y)), "colunas": cols}
+    if b50 and b80 and b95:
+        packed = pack_metrics(y, p50, {0.50: b50, 0.20: b80, 0.05: b95})
+        info["wis"] = packed["wis"]
+        info["coverage"] = packed["coverage"]
+    return cv, info
+
+
+def try_tft(panel, origin):
+    """TFT global, mesma origem do N-HiTS. Só entra no comitê se o WIS for menor."""
+    from neuralforecast import NeuralForecast
+    from neuralforecast.losses.pytorch import MQLoss
+    from neuralforecast.models import TFT
+
+    exog = [c for c in ["temp", "rain", "ndvi", "oni"] if c in panel.columns and panel[c].notna().any()]
+    def to_nf(df):
+        d = df.copy()
+        d["ds"] = pd.to_datetime({"year": d.ano, "month": d.mes, "day": 1})
+        d = d.rename(columns={"codigo": "unique_id", "casos": "y"})
+        return d[["unique_id", "ds", "y", *exog]].dropna()
+    model = TFT(
+        h=1, input_size=12, max_steps=25, hidden_size=32, n_head=2,
+        scaler_type="robust", batch_size=512, learning_rate=1e-3,
+        random_seed=42, accelerator="cpu", hist_exog_list=exog,
+        val_check_steps=25, loss=MQLoss(level=[50, 80, 95]),
+    )
+    nf = NeuralForecast(models=[model], freq="MS")
+    hist = to_nf(panel[panel.t < origin + 8])
+    log.info("treinando TFT exog=%s linhas=%s", exog, len(hist))
+    cv = nf.cross_validation(df=hist, n_windows=8, step_size=1, refit=False)
+    y = cv["y"].to_numpy()
+    cols = list(cv.columns)
+    med_col = next((c for c in cols if c.lower().endswith("median") or c == "TFT"), None)
+    if med_col is None:
+        return cv, {"erro": f"sem coluna de mediana em {cols}", "exog": exog}
+    p50 = np.clip(cv[med_col].to_numpy(), 0, None)
+    def band(level):
+        lo = next((c for c in cols if f"lo-{level}" in c), None)
+        hi = next((c for c in cols if f"hi-{level}" in c), None)
+        if lo is None or hi is None:
+            return None
+        return np.clip(cv[lo].to_numpy(), 0, None), cv[hi].to_numpy()
+    info = {"exog": exog, "mae": float(np.mean(np.abs(y - p50))), "n": int(len(y))}
+    b50, b80, b95 = band(50), band(80), band(95)
+    if b50 and b80 and b95:
+        packed = pack_metrics(y, p50, {0.50: b50, 0.20: b80, 0.05: b95})
+        info["wis"] = packed["wis"]
+        info["coverage"] = packed["coverage"]
+    return cv, info
 
 
 def main():
@@ -369,6 +542,7 @@ def main():
     reg = regions()
     panel = panel.drop(columns=["regiao", "macro"]).merge(reg, on="codigo", how="left")
     log.info("sem região %s macros %s", panel.regiao.isna().mean(), panel["macro"].nunique())
+    panel = attach(panel)
     panel = engineer(panel)
     panel.to_parquet(MODEL / "panel_v2.parquet", index=False)
     origins = [(2022 * 12 + 10, "2022/23"), (2023 * 12 + 10, "2023/24"), (2024 * 12 + 10, "2024/25")]
@@ -382,15 +556,6 @@ def main():
     summary = {"seasons": seasons, "weights_publish": weights, "regions": "SES-MG Planilha de Regionalização 2026 (PDR, ajuste 2025): 16 macrorregiões, 89 microrregiões",
                "calibration": "CQR por tercil de população sobre quantis combinados LightGBM+CatBoost",
                "nhits": "não treinado neste arquivo; ver log se o bloco opcional rodar"}
-    # tentativa curta de N-HiTS só na última origem, sem derrubar o restante
-    try:
-        cv = try_nhits(panel, origins[-1][0])
-        if cv is not None:
-            summary["nhits"] = "treinado; ver nhits_cv.parquet"
-            cv.to_parquet(MODEL / "nhits_cv.parquet", index=False)
-    except Exception as e:
-        log.warning("N-HiTS falhou: %s", e)
-        summary["nhits"] = f"falhou: {e}"
     def conv(o):
         if isinstance(o, dict):
             return {str(k): conv(v) for k, v in o.items()}
@@ -406,6 +571,31 @@ def main():
     reg.to_parquet(PROC / "regioes_ses_2026.parquet", index=False)
     log.info("v2 salvo")
     print(json.dumps({s["label"]: {"before": s["coverage_before"], "after": s["coverage_after"], "wis": s["wis_after"]} for s in seasons}, indent=2))
+    # N-HiTS depois do ensemble, para o backtest não depender do treino neural.
+    try:
+        cv, info = try_nhits(panel, origins[-1][0])
+        cv.to_parquet(MODEL / "nhits_cv.parquet", index=False)
+        ref = seasons[-1]["wis_after"] if seasons else None
+        info["wis_ensemble_mesma_origem"] = ref
+        info["entrou_no_ensemble"] = bool(info.get("wis") is not None and ref is not None and info["wis"] < ref)
+        summary["nhits"] = info
+        log.info("N-HiTS %s", {k: info[k] for k in info if k != "colunas"})
+    except Exception as e:
+        log.warning("N-HiTS falhou: %s", e)
+        summary["nhits"] = f"falhou: {type(e).__name__}: {e}"
+    try:
+        cv_tft, info_tft = try_tft(panel, origins[-1][0])
+        cv_tft.to_parquet(MODEL / "tft_cv.parquet", index=False)
+        ref = seasons[-1]["wis_after"] if seasons else None
+        info_tft["wis_ensemble_mesma_origem"] = ref
+        info_tft["entrou_no_ensemble"] = bool(info_tft.get("wis") is not None and ref is not None and info_tft["wis"] < ref)
+        info_tft["origem"] = "2024/25"
+        summary["tft"] = info_tft
+        log.info("TFT %s", info_tft)
+    except Exception as e:
+        log.warning("TFT falhou: %s", e)
+        summary["tft"] = f"falhou: {type(e).__name__}: {e}"
+    (MODEL / "backtest_v2.json").write_text(json.dumps(conv(summary), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

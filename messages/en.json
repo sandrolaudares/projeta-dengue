@@ -17,21 +17,121 @@
     "consultas": "Query",
     "metodologia": "Methods"
   },
-  "search": { "label": "Find a municipality", "placeholder": "e.g. Belo Horizonte" },
-  "region": { "label": "Health macroregion", "all": "Whole state" },
-  "horizon": { "label": "Horizon", "m3": "3 months", "m6": "6 months", "y1": "1 year", "y2": "2 years", "y3": "3 years" },
-  "risk": { "baixo": "Low", "moderado": "Moderate", "alto": "High", "muito_alto": "Very high", "sem_dado": "No data" },
-  "legend": { "title": "Risk level", "hint": "Projected 3-month incidence, cases per 100,000 people." },
-  "confidence": { "ok": "Usual confidence", "baixa": "Low confidence", "incidencia_rara": "Very few recent cases: the model is weaker when incidence is near zero.", "erro_alto_no_backtest": "On past years held out for testing, the error for this municipality was high." },
-  "panel": { "close": "Close", "resumo": "Summary", "serie": "Time series", "internacoes": "Hospitalizations", "censo": "Census profile", "insumos": "Supplies", "how": "How we calculate" },
-  "panorama": { "question": "Where will dengue rise in the coming months?", "high": "Municipalities at high or very high risk", "top": "Highest projected incidence (3 months)" },
-  "proj": { "title": "Next 3 months", "base": "Base", "otimista": "Optimistic", "critico": "Critical", "note": "One year and beyond is a scenario, not the short-term forecast. The band is wide on purpose." },
-  "hosp": { "title": "Hospitalizations and beds", "rate": "Historical share of cases that became admissions (SIH A90/A91)", "cost": "Mean AIH cost", "days": "Mean length of stay", "alert": "Demand alert", "alertBody": "Projected admissions equal projected cases times that share. Treat it as an early warning, not a bed census." },
-  "vuln": { "title": "Vulnerability (2022 Census)", "agua": "Piped water", "esgoto": "Adequate sewage", "lixo": "Garbage collection", "dens": "Density", "p60": "Age 60 or older" },
-  "compare": { "title": "Compare municipalities", "a": "Municipality A", "b": "Municipality B" },
-  "query": { "title": "Query", "indicator": "Indicator", "inc": "3-month incidence (per 100,000)", "cases": "Projected cases in 3 months", "risk": "Risk level", "min": "Minimum", "max": "Maximum", "export": "Export CSV", "rows": "municipalities" },
-  "insumos": { "title": "Supplies and costs", "doses": "Vaccine doses (ages 10–14)", "kits": "Visit / fumigation kits", "ace": "Field workers (reference)", "hospCost": "Projected hospital cost", "priceDose": "Price per dose (BRL)", "priceKit": "Price per kit (BRL)", "cover": "Vaccination coverage", "hint": "Quantities follow the national immunization schedule and editable parameters. The official unit price is not hardcoded: enter the purchase price. Hospital cost uses that municipality's mean SIH AIH value." },
-  "method": { "title": "Methods", "funding": "Funding", "cite": "How to cite", "scores": "Past performance", "families": "Variables and evidence", "dire": "Comparison with DIRE", "direBody": "DIRE (Sebastianelli et al., Scientific Reports 2024; presented at PUC Minas) forecasts dengue at state level for the current month and the next two, using ERA5 climate, NDVI, elevation, forest loss and a PLS + CatBoost ensemble. Projeta Dengue goes to the municipality, shows probability bands and SIH admissions, and publishes error by health region. It does not reproduce MODIS NDVI or forest loss: those sources were not ingested. DIRE is richer in satellite covariates; this app is finer in geography and more explicit about uncertainty.", "review": "Covariates follow the review by Mazoni, Carvalho and Laudares of ten Brazilian spatial dengue studies (Caiaffa 2005, Almeida 2007, Barreto 2008, Mondini and Chiaravalloti-Neto 2008, Cordeiro 2011, Costa 2013 with BYM-INLA, Alves 2017, Inácio 2018, Carmo 2020, Cunha 2021) and the six covariate families they propose." },
-  "status": { "disponivel": "Available", "parcial": "Partial", "indisponivel": "Unavailable", "entrada_opcional": "Optional input" },
-  "how": { "title": "How we calculate the projections", "lead": "One step at a time, using the numbers in this app." }
+  "search": {
+    "label": "Find a municipality",
+    "placeholder": "e.g. Belo Horizonte"
+  },
+  "region": {
+    "label": "Health macroregion",
+    "all": "Whole state"
+  },
+  "horizon": {
+    "label": "Horizon",
+    "m3": "3 months",
+    "m6": "6 months",
+    "y1": "1 year",
+    "y2": "2 years",
+    "y3": "3 years"
+  },
+  "risk": {
+    "baixo": "Low",
+    "moderado": "Moderate",
+    "alto": "High",
+    "muito_alto": "Very high",
+    "sem_dado": "No data"
+  },
+  "legend": {
+    "title": "Risk level",
+    "hint": "Projected 3-month incidence, cases per 100,000 people."
+  },
+  "confidence": {
+    "ok": "Usual confidence",
+    "baixa": "Low confidence",
+    "incidencia_rara": "Very few recent cases: the model is weaker when incidence is near zero.",
+    "erro_alto_no_backtest": "On past years held out for testing, the error for this municipality was high."
+  },
+  "panel": {
+    "close": "Close",
+    "resumo": "Summary",
+    "serie": "Time series",
+    "internacoes": "Hospitalizations",
+    "censo": "Census profile",
+    "insumos": "Supplies",
+    "how": "How we calculate"
+  },
+  "panorama": {
+    "question": "Where will dengue rise in the coming months?",
+    "high": "Municipalities at high or very high risk",
+    "top": "Highest projected incidence (3 months)"
+  },
+  "proj": {
+    "title": "Next 3 months",
+    "base": "Base",
+    "otimista": "Optimistic",
+    "critico": "Critical",
+    "note": "One year and beyond is a scenario, not the short-term forecast. The band is wide on purpose."
+  },
+  "hosp": {
+    "title": "Hospitalizations and beds",
+    "rate": "Historical share of cases that became admissions (SIH A90/A91)",
+    "cost": "Mean AIH cost",
+    "days": "Mean length of stay",
+    "alert": "Demand alert",
+    "alertBody": "Projected admissions equal projected cases times that share. Treat it as an early warning, not a bed census."
+  },
+  "vuln": {
+    "title": "Vulnerability (2022 Census)",
+    "agua": "Piped water",
+    "esgoto": "Adequate sewage",
+    "lixo": "Garbage collection",
+    "dens": "Density",
+    "p60": "Age 60 or older"
+  },
+  "compare": {
+    "title": "Compare municipalities",
+    "a": "Municipality A",
+    "b": "Municipality B"
+  },
+  "query": {
+    "title": "Query",
+    "indicator": "Indicator",
+    "inc": "3-month incidence (per 100,000)",
+    "cases": "Projected cases in 3 months",
+    "risk": "Risk level",
+    "min": "Minimum",
+    "max": "Maximum",
+    "export": "Export CSV",
+    "rows": "municipalities"
+  },
+  "insumos": {
+    "title": "Supplies and costs",
+    "doses": "Vaccine doses (ages 10–14)",
+    "kits": "Visit / fumigation kits",
+    "ace": "Field workers (reference)",
+    "hospCost": "Projected hospital cost",
+    "priceDose": "Price per dose (BRL)",
+    "priceKit": "Price per kit (BRL)",
+    "cover": "Vaccination coverage",
+    "hint": "Quantities follow the national immunization schedule and editable parameters. The official unit price is not hardcoded: enter the purchase price. Hospital cost uses that municipality's mean SIH AIH value."
+  },
+  "method": {
+    "title": "Methods",
+    "funding": "Funding",
+    "cite": "How to cite",
+    "scores": "Past performance",
+    "families": "Variables and evidence",
+    "dire": "Comparison with DIRE",
+    "direBody": "DIRE (Sebastianelli et al., Scientific Reports 2024; presented at PUC Minas) forecasts dengue at state level for the current month and the next two, using ERA5 climate, NDVI, elevation, forest loss and a PLS + CatBoost ensemble. Projeta Dengue goes to the municipality, shows probability bands and SIH admissions, and publishes error by health region. This version adds MODIS 13A1 NDVI (zonal mean on the 500 m overview, 2015–2026, missing August–October 2025), Copernicus DEM 30 m elevation (a 9-point sample), MapBiomas collection 11 secondary vegetation and deforestation, and an ERA5 sample on day 15 at 12 UTC for 2015–2021 (2022 returned HTTP 404; the monthly series remains NASA POWER). The ablation, by family and by season, says whether that lowers the error. The gain can be small.",
+    "review": "Covariates follow the review by Mazoni, Carvalho and Laudares of ten Brazilian spatial dengue studies (Caiaffa 2005, Almeida 2007, Barreto 2008, Mondini and Chiaravalloti-Neto 2008, Cordeiro 2011, Costa 2013 with BYM-INLA, Alves 2017, Inácio 2018, Carmo 2020, Cunha 2021) and the six covariate families they propose."
+  },
+  "status": {
+    "disponivel": "Available",
+    "parcial": "Partial",
+    "indisponivel": "Unavailable",
+    "entrada_opcional": "Optional input"
+  },
+  "how": {
+    "title": "How we calculate the projections",
+    "lead": "One step at a time, using the numbers in this app."
+  }
 }

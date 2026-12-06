@@ -96,7 +96,8 @@ export function ProjetaApp() {
     (async () => {
       const geo = await fetch('/data/mg.geojson').then((r) => r.json());
       if (dead || !mapRef.current) return;
-      const maplibregl = (await import('maplibre-gl')).default;
+      const maplibregl = await import('maplibre-gl');
+      maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
       map = new maplibregl.Map({
         container: mapRef.current,
         style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#e7eef6' } }] },
@@ -244,7 +245,7 @@ export function ProjetaApp() {
           )}
           {active === 'metodologia' && (
             <div className="absolute inset-0 overflow-y-auto bg-gray-50 p-4 md:p-8">
-              <Metodologia t={t} meta={meta} cov={cov} />
+              <Metodologia t={t} meta={meta} cov={cov} locale={locale} />
             </div>
           )}
           {active === 'consultas' && (
@@ -410,7 +411,7 @@ function MunPanel(props: any) {
   );
 }
 
-function Metodologia({ t, meta, cov }: { t: any; meta: any; cov: any[] }) {
+function Metodologia({ t, meta, cov, locale }: { t: any; meta: any; cov: any[]; locale: string }) {
   const seasons = meta?.backtest?.seasons || [];
   return (
     <div className="max-w-3xl mx-auto space-y-4">
@@ -434,6 +435,11 @@ function Metodologia({ t, meta, cov }: { t: any; meta: any; cov: any[] }) {
                 {s.coverage_before['50'] != null && `50/80/95% antes ${Math.round(s.coverage_before['50']*100)}/${Math.round(s.coverage_before['80']*100)}/${Math.round(s.coverage_before['95']*100)}% · depois ${Math.round(s.coverage_after['50']*100)}/${Math.round(s.coverage_after['80']*100)}/${Math.round(s.coverage_after['95']*100)}%`}
               </p>
             )}
+            {s.pop_weighted && (
+              <p className="text-sm">
+                {locale === 'en' ? 'Population-weighted' : 'Ponderado pela população'}: WIS {Number(s.pop_weighted.wis).toFixed(2)} · MAE {Number(s.pop_weighted.mae).toFixed(2)} · 50/80/95% {Math.round(s.pop_weighted.coverage['50']*100)}/{Math.round(s.pop_weighted.coverage['80']*100)}/{Math.round(s.pop_weighted.coverage['95']*100)}%
+              </p>
+            )}
             <ul className="text-sm">
               {Object.entries(s.models || {}).map(([name, m]: any) => (
                 <li key={name}>{name}: WIS {Number(m.wis).toFixed(2)} · MAE {Number(m.mae).toFixed(2)} · nRMSE {m.nrmse_range == null ? '—' : Number(m.nrmse_range).toFixed(3)} · cov50 {m.coverage ? Math.round(m.coverage['50'] * 100) : '—'}% · skill {m.skill_wis_vs_naive == null ? '—' : Number(m.skill_wis_vs_naive).toFixed(2)}</li>
@@ -441,13 +447,24 @@ function Metodologia({ t, meta, cov }: { t: any; meta: any; cov: any[] }) {
             </ul>
           </div>
         ))}
-        {meta?.backtest?.ablation_2024_25 && (
+        {meta?.backtest?.ablation_by_season && (
           <div className="mt-3 text-sm">
-            <div className="font-medium">Ablation 2024/25</div>
-            {meta.backtest.ablation_2024_25.map((a: any) => (
-              <div key={a.familia}>{a.familia}: MAE {Number(a.mae).toFixed(2)} · nRMSE {a.nrmse_range == null ? '—' : Number(a.nrmse_range).toFixed(3)}</div>
+            <div className="font-medium">{locale === 'en' ? 'Ablation by family and season' : 'Ablação por família e temporada'}</div>
+            {Object.entries(meta.backtest.ablation_by_season).map(([season, rows]: any) => (
+              <div key={season} className="mt-1">
+                <div>{season}</div>
+                {(rows || []).map((a: any) => (
+                  <div key={season + a.familia}>{a.familia}: MAE {Number(a.mae).toFixed(2)}{a.mae_pop != null ? ` · MAE pop ${Number(a.mae_pop).toFixed(2)}` : ''}</div>
+                ))}
+              </div>
             ))}
           </div>
+        )}
+        {meta?.backtest?.nhits && (
+          <p className="text-sm mt-2">N-HiTS: {typeof meta.backtest.nhits === 'string' ? meta.backtest.nhits : `WIS ${Number(meta.backtest.nhits.wis).toFixed(2)} · MAE ${Number(meta.backtest.nhits.mae).toFixed(2)} · ${meta.backtest.nhits.entrou_no_ensemble ? (locale === 'en' ? 'added to the stack' : 'entrou no comitê') : (locale === 'en' ? 'kept out of the stack' : 'fora do comitê')}`}</p>
+        )}
+        {meta?.backtest?.tft && (
+          <p className="text-sm">TFT: {typeof meta.backtest.tft === 'string' ? meta.backtest.tft : `WIS ${Number(meta.backtest.tft.wis).toFixed(2)} · MAE ${Number(meta.backtest.tft.mae).toFixed(2)} · ${meta.backtest.tft.entrou_no_ensemble ? (locale === 'en' ? 'added to the stack' : 'entrou no comitê') : (locale === 'en' ? 'kept out of the stack' : 'fora do comitê')}`}</p>
         )}
       </div>
       <div className="card">
@@ -455,7 +472,7 @@ function Metodologia({ t, meta, cov }: { t: any; meta: any; cov: any[] }) {
         <p className="text-sm mb-2">{t('method.review')}</p>
         <ul className="text-sm space-y-1">
           {cov.map((c) => (
-            <li key={c.id}><strong>{c.id}</strong> · {c.family} · {t(`status.${c.status}`)}</li>
+            <li key={c.id}><strong>{c.id}</strong> · {c.family} · {t(`status.${c.status}`)}{c.note_pt || c.note_en ? ` — ${locale === 'en' ? (c.note_en || c.note_pt) : (c.note_pt || c.note_en)}` : ''}</li>
           ))}
         </ul>
       </div>
