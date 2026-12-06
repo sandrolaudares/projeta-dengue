@@ -66,7 +66,8 @@
     "internacoes": "Hospitalizations",
     "censo": "Census profile",
     "insumos": "Supplies",
-    "how": "How we calculate"
+    "how": "How we calculate",
+    "setores": "Tracts"
   },
   "panorama": {
     "question": "Where will dengue rise in the coming months?",
@@ -218,6 +219,66 @@
       "empresarial": "Private (for-profit)",
       "sem_fins_lucrativos": "Non-profit",
       "pessoa_fisica": "Individual practice"
+    }
+  },
+  "setores": {
+    "title": "Census tracts (estimate)",
+    "toggle": "Show census tracts",
+    "show": "Show",
+    "hide": "Hide",
+    "metric": "Tract indicator",
+    "m": {
+      "inc": "Estimated incidence (per 100,000)",
+      "casos": "Estimated cases",
+      "idx": "Vulnerability index",
+      "pop": "Population (2022 Census)",
+      "san": "Sanitation deficit"
+    },
+    "idxLow": "less vulnerable",
+    "idxHigh": "more vulnerable",
+    "noData": "No residents or no data",
+    "estimate": "Estimate: the municipal projection shared out across tracts using 2022 Census data. These are not observed cases.",
+    "source": "Source: IBGE, 2022 Census (tract boundaries and tract-level aggregates).",
+    "loading": "Loading tracts…",
+    "none": "No tracts for this municipality.",
+    "count": "{count} tracts",
+    "popup": {
+      "setor": "Tract",
+      "bairro": "Neighborhood",
+      "casos": "Estimated cases",
+      "intervalo": "Range",
+      "inc": "Estimated incidence",
+      "per100k": "per 100,000",
+      "idx": "Vulnerability index",
+      "pct": "more vulnerable than {pct}% of the municipality's tracts",
+      "pop": "Residents",
+      "san": "Sanitation deficit",
+      "agua": "no piped water",
+      "esgoto": "no adequate sewage",
+      "lixo": "no garbage collection",
+      "renda": "Mean income of household head",
+      "dens": "Density",
+      "densUnit": "people/km²",
+      "kids": "Children aged 0 to 14",
+      "urbano": "Urban",
+      "rural": "Rural",
+      "mult": "Relative risk weight"
+    },
+    "panel": {
+      "intro": "Public SINAN data do not say where in the municipality each case happened. So here the municipal projection is shared out across census tracts according to population and a 2022 Census vulnerability index (sanitation, income, density and children). It is an estimate to prioritize action, not a case count.",
+      "total": "Municipal total for the chosen horizon",
+      "interval95": "model 95% range (sum of months)",
+      "intervalScen": "range between optimistic and critical scenarios",
+      "sum": "Sum of tracts",
+      "top": "10 priority tracts",
+      "topHint": "Highest estimated incidence among tracts with at least 100 residents.",
+      "cols": {
+        "setor": "Tract",
+        "casos": "Est. cases",
+        "inc": "Inc./100k",
+        "idx": "Index"
+      },
+      "method": "How we estimate by tract"
     }
   }
 }

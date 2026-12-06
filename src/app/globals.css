@@ -121,3 +121,8 @@ html, body {
     min-height: 44px;
   }
 }
+
+/* Map popups above the floating legends and toolbars. */
+.maplibregl-popup {
+  z-index: 20;
+}

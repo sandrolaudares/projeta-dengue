@@ -6,7 +6,9 @@ import { useQueryState, parseAsString } from 'nuqs';
 import {
   Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid,
 } from 'recharts';
-import { DengueMap, CNES_COLORS } from '@/components/Map/DengueMap';
+import { DengueMap, CNES_COLORS, esc } from '@/components/Map/DengueMap';
+import { SETOR_METRICS, NO_DATA_COLOR, decorateSetores, municipalTotal, setorPaint, setorScale, topSetores } from '@/lib/setores';
+import type { SetorMetric, SetorScale, SetorProps, MunTotal } from '@/lib/setores';
 import type { CnesLabels } from '@/components/Map/DengueMap';
 import { BottomSheet, MapIconButton } from '@/components/mobile/BottomSheet';
 import {
@@ -62,6 +64,10 @@ export function ProjetaApp() {
   const [cnesOn, setCnesOn] = useState(true);
   const [cnesInfo, setCnesInfo] = useState<{ codigo: string; count: number } | null>(null);
   const [cnesMeta, setCnesMeta] = useState<{ competencia?: string } | null>(null);
+  const [setoresRaw, setSetoresRaw] = useState<{ codigo: string; fc: GeoJSON.FeatureCollection } | null>(null);
+  const [setorMetric, setSetorMetric] = useState<SetorMetric>('inc');
+  const [setoresOn, setSetoresOn] = useState(true);
+  const [legendOpen, setLegendOpen] = useState(true);
   const [cmpDetail, setCmpDetail] = useState<Serie | null>(null);
   const [qMin, setQMin] = useState('');
   const [qMax, setQMax] = useState('');
@@ -70,6 +76,15 @@ export function ProjetaApp() {
   const [priceKit, setPriceKit] = useState('');
   const [cover, setCover] = useState(0.8);
   const [esgotoExtra, setEsgotoExtra] = useState(0);
+  useEffect(() => {
+    if (!mun) { setSetoresRaw(null); return; }
+    let live = true;
+    fetch(`/data/setores/${mun}.json`)
+      .then((r) => (r.ok ? r.json() : { type: 'FeatureCollection', features: [] }))
+      .then((fc) => { if (live) setSetoresRaw({ codigo: mun, fc }); })
+      .catch(() => { if (live) setSetoresRaw({ codigo: mun, fc: { type: 'FeatureCollection', features: [] } }); });
+    return () => { live = false; };
+  }, [mun]);
   useEffect(() => {
     fetch('/data/cnes/meta.json').then((r) => (r.ok ? r.json() : null)).then(setCnesMeta).catch(() => setCnesMeta(null));
   }, []);
@@ -110,6 +125,41 @@ export function ProjetaApp() {
   };
   const competencia = cnesMeta?.competencia ? `${cnesMeta.competencia.slice(4, 6)}/${cnesMeta.competencia.slice(0, 4)}` : '';
   const munName = (detail && detail.codigo === mun ? detail.nome : (list || []).find((m) => m.codigo === mun)?.nome) || '';
+  const munItem = mun ? (list || []).find((m) => m.codigo === mun) : undefined;
+  const munTotal: MunTotal = useMemo(
+    () => municipalTotal(munItem as any, detail && (detail as any).codigo === mun ? (detail as any) : null, mapHorizon, mapScenario),
+    [munItem, detail, mun, mapHorizon, mapScenario],
+  );
+  const setoresFc = useMemo(
+    () => (setoresRaw && setoresRaw.codigo === mun ? decorateSetores(setoresRaw.fc, munTotal) : null),
+    [setoresRaw, mun, munTotal],
+  );
+  const setorScaleNow = useMemo(() => setorScale(setoresFc, setorMetric), [setoresFc, setorMetric]);
+  const setorFill = useMemo(() => setorPaint(setorScaleNow), [setorScaleNow]);
+  const setoresTop = useMemo(() => topSetores(setoresFc), [setoresFc]);
+  const fmt0 = useMemo(() => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: 0 }), [locale]);
+  const fmtPct = (v: number | null | undefined) => (v == null ? '—' : `${fmt.format(v * 100)}%`);
+  const setorPopupHtml = (p: Record<string, unknown>) => {
+    const q = p as unknown as SetorProps & { share?: number };
+    const row = (k: string, v: string | null) => (v ? `<div style="margin-top:2px"><span style="color:#6b7280">${esc(k)}:</span> ${esc(v)}</div>` : '');
+    const range = q.lo_est != null && q.hi_est != null ? `${fmt.format(q.lo_est)}–${fmt.format(q.hi_est)}` : null;
+    return `<div style="font:13px/1.35 system-ui,sans-serif;max-width:280px" data-testid="setor-popup">`
+      + `<div style="font-weight:600;font-size:14px;padding-right:12px">${esc(t('setores.popup.setor'))} ${esc(q.id)}</div>`
+      + (q.b ? `<div style="color:#374151">${esc(q.b)}</div>` : '')
+      + `<div style="color:#6b7280;font-size:12px">${esc(q.u ? t('setores.popup.urbano') : t('setores.popup.rural'))} · ${esc(t('setores.popup.pop'))}: ${esc(fmt0.format(q.pop || 0))}</div>`
+      + `<div style="margin-top:6px;padding:4px 6px;background:#fff7ed;border-radius:6px">`
+      + row(t('setores.popup.casos'), q.casos_est != null ? fmt.format(q.casos_est) : null)
+      + row(t('setores.popup.intervalo'), range)
+      + row(t('setores.popup.inc'), q.inc_est != null ? `${fmt.format(q.inc_est)} ${t('setores.popup.per100k')}` : null)
+      + `</div>`
+      + row(t('setores.popup.idx'), q.idx != null ? `${fmt.format(q.idx)}${q.pct != null ? ` (${t('setores.popup.pct', { pct: q.pct })})` : ''}` : null)
+      + row(t('setores.popup.mult'), q.m != null ? `×${fmt.format(q.m)}` : null)
+      + row(t('setores.popup.san'), q.san != null ? `${fmtPct(q.san)} (${t('setores.popup.agua')} ${fmtPct(q.ag)}, ${t('setores.popup.esgoto')} ${fmtPct(q.es)}, ${t('setores.popup.lixo')} ${fmtPct(q.lx)})` : null)
+      + row(t('setores.popup.renda'), q.renda != null ? `R$ ${fmt0.format(q.renda)}` : null)
+      + row(t('setores.popup.dens'), q.dens != null ? `${fmt0.format(q.dens)} ${t('setores.popup.densUnit')}` : null)
+      + row(t('setores.popup.kids'), q.kids != null ? fmtPct(q.kids) : null)
+      + `<div style="margin-top:6px;font-size:11px;color:#9a3412">${esc(t('setores.estimate'))}</div></div>`;
+  };
   const cnesCountText = !mun ? '' : cnesInfo && cnesInfo.codigo === mun
     ? (cnesInfo.count > 0 ? t('cnes.count', { count: cnesInfo.count, nome: munName }) : t('cnes.none', { nome: munName }))
     : '…';
@@ -366,6 +416,11 @@ export function ProjetaApp() {
               cnesVisible={cnesOn}
               cnesLabels={cnesLabels}
               onCnesLoaded={setCnesInfo}
+              setores={setoresFc}
+              setorFillColor={setorFill}
+              setoresVisible={setoresOn}
+              setorPopupHtml={setorPopupHtml}
+              leftInset={legendOpen ? 288 + 16 : 0}
               onFeatureClick={(info) => {
                 setMobilePanel(null);
                 if (info.level === 'municipio' && info.codigo) setMun(info.codigo);
@@ -375,7 +430,23 @@ export function ProjetaApp() {
             />
           )}
           {active !== 'metodologia' && (
-            <div className="hidden md:flex flex-col gap-2 absolute bottom-4 left-4 max-w-xs z-10 pointer-events-none">
+            <div className="hidden md:flex flex-col gap-2 absolute bottom-4 left-4 w-72 max-h-[calc(100%-2rem)] z-10 pointer-events-none" data-testid="legend-stack">
+              <button
+                type="button"
+                className="self-start pointer-events-auto bg-white rounded-full shadow px-3 py-1.5 text-sm font-medium flex items-center gap-1.5 hover:bg-gray-50"
+                onClick={() => setLegendOpen((v) => !v)}
+                aria-expanded={legendOpen}
+                data-testid="legend-collapse"
+              >
+                <span aria-hidden="true">{legendOpen ? '▾' : '▸'}</span>
+                {legendOpen ? t('ui.collapseLegend') : t('ui.expandLegend')}
+              </button>
+              {legendOpen && <div className="flex flex-col gap-2 overflow-y-auto min-h-0 pointer-events-auto">
+              {mun && (
+                <div className="bg-white rounded-lg shadow p-3 text-sm" data-testid="setores-legend">
+                  <SetoresLegend t={t} fmt={fmt} metric={setorMetric} setMetric={setSetorMetric} scale={setorScaleNow} on={setoresOn} setOn={setSetoresOn} loading={!setoresFc} count={setoresFc?.features.length ?? 0} />
+                </div>
+              )}
               {mun && (
                 <div className="bg-white rounded-lg shadow p-3 text-sm pointer-events-auto" data-testid="cnes-legend">
                   <div className="flex items-center justify-between gap-2">
@@ -384,12 +455,12 @@ export function ProjetaApp() {
                       {cnesOn ? t('cnes.hide') : t('cnes.show')}
                     </button>
                   </div>
-                  <CnesKey t={t} />
+                  <CnesKey t={t} compact />
                   <p className="text-xs text-gray-600 mt-1" data-testid="cnes-count">{cnesCountText}</p>
                   <p className="text-[11px] text-gray-500 mt-0.5">{t('cnes.source', { competencia })}</p>
                 </div>
               )}
-              <div className={`${mun ? 'bg-white/90' : 'bg-white'} rounded-lg shadow p-3 text-sm pointer-events-none`}>
+              <div className={`${mun ? 'bg-white/90' : 'bg-white'} rounded-lg shadow p-3 text-sm pointer-events-none ${mun && setoresOn && setoresFc && setoresFc.features.length > 0 ? 'hidden' : ''}`} data-testid="risk-legend">
               <div className="font-semibold mb-1">{t(`legend.title_${mapMetric}`)}</div>
               {mapMetric === 'risco' || mapMetric === 'inc' ? (
                 (['baixo', 'moderado', 'alto', 'muito_alto', 'sem_dado'] as const).map((k) => (
@@ -400,6 +471,7 @@ export function ProjetaApp() {
               )}
               {!mun && <p className="text-xs text-gray-500 mt-1">{mapHorizon === '3m' ? t('legend.hint') : t('legend.hintScenario')}</p>}
               </div>
+              </div>}
             </div>
           )}
           {active !== 'metodologia' && mun && (
@@ -408,6 +480,12 @@ export function ProjetaApp() {
               style={{ bottom: 'calc(42vh + 0.5rem)' }}
               data-testid="mobile-cnes-legend"
             >
+              {setoresOn && setoresFc && setoresFc.features.length > 0 && (
+                <button type="button" className="block w-full text-left mb-1" onClick={() => togglePanel('legend')} data-testid="mobile-setores-chip">
+                  <span className="font-medium">{t(`setores.m.${setorMetric}`)}</span>
+                  <SetorRamp scale={setorScaleNow} fmt={fmt} metric={setorMetric} compact />
+                </button>
+              )}
               <CnesKey t={t} compact />
               <p className="text-gray-600 mt-0.5">{cnesCountText}</p>
             </div>
@@ -452,7 +530,7 @@ export function ProjetaApp() {
               </MapIconButton>
             </div>
           )}
-          {active === 'panorama' && (
+          {active === 'panorama' && !mun && (
             <div className="absolute z-10 left-3 right-16 top-3 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[min(640px,92%)] pointer-events-none">
               <div className="bg-white/95 md:bg-white shadow rounded-xl px-3 py-2 md:p-4 pointer-events-auto">
                 <h2 className="hidden md:block font-bold text-lg">{t('panorama.question')}</h2>
@@ -482,6 +560,7 @@ export function ProjetaApp() {
               doses={doses} kits={kits} hosp={hosp} priceDose={priceDose} setPriceDose={setPriceDose}
               priceKit={priceKit} setPriceKit={setPriceKit} cover={cover} setCover={setCover} assumptions={assumptions}
               locale={locale}
+              setores={setoresFc} setoresTop={setoresTop} munTotal={munTotal} setorMetric={setorMetric} setSetorMetric={setSetorMetric}
             />
           )}
           {active === 'comparar' && (
@@ -542,6 +621,11 @@ export function ProjetaApp() {
             <p className="text-gray-600">{t(`legend.scale_${mapMetric}`)}</p>
           )}
           <p className="text-xs text-gray-500">{mapHorizon === '3m' ? t('legend.hint') : t('legend.hintScenario')}</p>
+          {mun && (
+            <div className="border-t pt-2 space-y-1" data-testid="mobile-setores-legend">
+              <SetoresLegend t={t} fmt={fmt} metric={setorMetric} setMetric={setSetorMetric} scale={setorScaleNow} on={setoresOn} setOn={setSetoresOn} loading={!setoresFc} count={setoresFc?.features.length ?? 0} mobile />
+            </div>
+          )}
           <div className="border-t pt-2 space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold">{t('cnes.title')}</span>
@@ -566,6 +650,95 @@ export function ProjetaApp() {
   );
 }
 
+function SetorRamp({ scale, fmt, metric, compact }: { scale: SetorScale; fmt: Intl.NumberFormat; metric: SetorMetric; compact?: boolean }) {
+  const f = (v: number) => (metric === 'san' ? `${Math.round(v * 100)}%` : fmt.format(v));
+  return (
+    <div className={compact ? 'mt-0.5' : 'mt-1'} data-testid="setor-ramp">
+      <div className="flex h-2.5 rounded overflow-hidden border border-gray-200">
+        {scale.colors.map((c) => <span key={c} className="flex-1" style={{ background: c }} />)}
+      </div>
+      <div className="flex justify-around text-[10px] text-gray-600 tabular-nums">
+        {scale.breaks.map((b) => <span key={b}>{f(b)}</span>)}
+      </div>
+    </div>
+  );
+}
+
+function SetoresLegend({ t, fmt, metric, setMetric, scale, on, setOn, loading, count, mobile }: {
+  t: any; fmt: Intl.NumberFormat; metric: SetorMetric; setMetric: (m: SetorMetric) => void; scale: SetorScale;
+  on: boolean; setOn: (f: (v: boolean) => boolean) => void; loading: boolean; count: number; mobile?: boolean;
+}) {
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-semibold">{t('setores.title')}</span>
+        <button type="button" className={`${mobile ? 'min-h-11 px-3 rounded-lg text-sm' : 'text-xs px-2 py-1 rounded'} border border-gray-300 hover:bg-gray-50`} onClick={() => setOn((v) => !v)} aria-pressed={on} aria-label={t('setores.toggle')} data-testid={mobile ? 'mobile-setores-toggle' : 'setores-toggle'}>
+          {on ? t('setores.hide') : t('setores.show')}
+        </button>
+      </div>
+      <label className="block text-xs text-gray-600">{t('setores.metric')}
+        <select className={`input mt-0.5 ${mobile ? '' : 'py-1 text-sm'}`} value={metric} onChange={(e) => setMetric(e.target.value as SetorMetric)} data-testid={mobile ? 'mobile-setor-metric' : 'setor-metric'}>
+          {SETOR_METRICS.map((m) => <option key={m} value={m}>{t(`setores.m.${m}`)}</option>)}
+        </select>
+      </label>
+      {loading ? <p className="text-xs text-gray-500">{t('setores.loading')}</p> : count === 0 ? <p className="text-xs text-gray-500">{t('setores.none')}</p> : (
+        <>
+          <SetorRamp scale={scale} fmt={fmt} metric={metric} />
+          {metric === 'idx' && <div className="flex justify-between text-[10px] text-gray-500"><span>{t('setores.idxLow')}</span><span>{t('setores.idxHigh')}</span></div>}
+          <div className="flex items-center gap-1.5 text-xs text-gray-600"><span className="inline-block w-3 h-3 rounded-sm" style={{ background: NO_DATA_COLOR }} />{t('setores.noData')}</div>
+          <p className="text-xs text-gray-600">{t('setores.count', { count })}</p>
+        </>
+      )}
+      <p className="text-[11px] text-orange-800 bg-orange-50 rounded px-1.5 py-1">{t('setores.estimate')}</p>
+      <p className="text-[11px] text-gray-500">{t('setores.source')}</p>
+    </div>
+  );
+}
+
+function SetoresPanel({ t, fmt, locale, setores, top, total, metric, setMetric }: {
+  t: any; fmt: Intl.NumberFormat; locale: string; setores: GeoJSON.FeatureCollection | null; top: SetorProps[]; total: MunTotal; metric: SetorMetric; setMetric: (m: SetorMetric) => void;
+}) {
+  const sum = setores ? setores.features.reduce((s, f) => s + (Number((f.properties as SetorProps).casos_est) || 0), 0) : null;
+  return (
+    <div className="space-y-3" data-testid="setores-panel">
+      <p className="text-orange-900 bg-orange-50 border border-orange-200 rounded p-2 text-xs">{t('setores.panel.intro')}</p>
+      <div>
+        <p>{t('setores.panel.total')}: <strong data-testid="setores-total">{total.casos != null ? fmt.format(total.casos) : '—'}</strong></p>
+        {total.lo != null && total.hi != null && (
+          <p className="text-xs text-gray-600">{fmt.format(total.lo)}–{fmt.format(total.hi)} ({total.kind === 'modelo' ? t('setores.panel.interval95') : t('setores.panel.intervalScen')})</p>
+        )}
+        {sum != null && <p className="text-xs text-gray-600">{t('setores.panel.sum')}: <span data-testid="setores-sum">{fmt.format(sum)}</span> · {t('setores.count', { count: setores!.features.length })}</p>}
+      </div>
+      <label className="block text-xs text-gray-600">{t('setores.metric')}
+        <select className="input mt-0.5" value={metric} onChange={(e) => setMetric(e.target.value as SetorMetric)} data-testid="panel-setor-metric">
+          {SETOR_METRICS.map((m) => <option key={m} value={m}>{t(`setores.m.${m}`)}</option>)}
+        </select>
+      </label>
+      <div>
+        <h3 className="font-semibold">{t('setores.panel.top')}</h3>
+        <p className="text-xs text-gray-500">{t('setores.panel.topHint')}</p>
+        {!setores ? <p className="text-xs">{t('setores.loading')}</p> : top.length === 0 ? <p className="text-xs">{t('setores.none')}</p> : (
+          <table className="w-full text-xs mt-1" data-testid="setores-top">
+            <thead><tr className="text-left text-gray-500"><th className="font-medium">{t('setores.panel.cols.setor')}</th><th className="font-medium text-right">{t('setores.panel.cols.casos')}</th><th className="font-medium text-right">{t('setores.panel.cols.inc')}</th><th className="font-medium text-right">{t('setores.panel.cols.idx')}</th></tr></thead>
+            <tbody>
+              {top.map((p) => (
+                <tr key={p.id} className="border-t">
+                  <td className="py-1 pr-1"><div className="font-mono">{p.id.slice(7)}</div>{p.b && <div className="text-gray-500 truncate max-w-[10rem]">{p.b}</div>}</td>
+                  <td className="text-right tabular-nums">{p.casos_est != null ? fmt.format(p.casos_est) : '—'}</td>
+                  <td className="text-right tabular-nums">{p.inc_est != null ? fmt.format(p.inc_est) : '—'}</td>
+                  <td className="text-right tabular-nums">{p.idx != null ? fmt.format(p.idx) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      <p className="text-[11px] text-gray-500">{t('setores.source')}</p>
+      <a href={`${locale === 'en' ? '/en' : '/pt'}/como-calculamos#setores`} className="text-xs text-primary-700 underline">{t('setores.panel.method')}</a>
+    </div>
+  );
+}
+
 function CnesKey({ t, compact }: { t: (k: string) => string; compact?: boolean }) {
   const items = [
     ['ubs', CNES_COLORS.ubs],
@@ -586,7 +759,7 @@ function CnesKey({ t, compact }: { t: (k: string) => string; compact?: boolean }
 }
 
 function MunPanel(props: any) {
-  const { detail, t, fmt, sub, setSub, onClose, horizon, sens, doses, kits, hosp, priceDose, setPriceDose, priceKit, setPriceKit, cover, setCover, esgotoExtra, setEsgotoExtra, assumptions, locale } = props;
+  const { detail, t, fmt, sub, setSub, onClose, horizon, sens, doses, kits, hosp, priceDose, setPriceDose, priceKit, setPriceKit, cover, setCover, esgotoExtra, setEsgotoExtra, assumptions, locale, setores, setoresTop, munTotal, setorMetric, setSetorMetric } = props;
   if (!detail) return <aside className="absolute right-0 top-0 h-full w-full md:w-96 bg-white shadow-xl p-4 max-md:top-auto max-md:max-h-[85vh] max-md:rounded-t-2xl">…</aside>;
   const projCases = detail.projecao.reduce((s: number, p: any) => s + p.p50, 0) * (1 + sens);
   const years = horizon === '6m' ? 0.5 : horizon === '1a' ? 1 : horizon === '2a' ? 2 : horizon === '3a' ? 3 : null;
@@ -606,8 +779,8 @@ function MunPanel(props: any) {
           <button onClick={onClose} aria-label={t('panel.close')} className="px-2">×</button>
         </div>
         <div className="flex gap-1 mt-2 overflow-x-auto text-sm">
-          {['resumo', 'serie', 'internacoes', 'censo', 'insumos'].map((id) => (
-            <button key={id} onClick={() => setSub(id)} className={`px-2 py-1 rounded ${sub === id ? 'bg-primary-100 text-primary-800' : ''}`}>{t(`panel.${id}`)}</button>
+          {['resumo', 'setores', 'serie', 'internacoes', 'censo', 'insumos'].map((id) => (
+            <button key={id} onClick={() => setSub(id)} data-testid={`panel-tab-${id}`} className={`px-2 py-1 rounded ${sub === id ? 'bg-primary-100 text-primary-800' : ''}`}>{t(`panel.${id}`)}</button>
           ))}
         </div>
         <a href={`${locale === 'en' ? '/en' : '/pt'}/relatorio?municipio=${detail.codigo}`} className="text-xs text-primary-700 underline">{locale === 'en' ? 'PDF report' : 'Relatório PDF'}</a>
@@ -664,6 +837,9 @@ function MunPanel(props: any) {
             <p>{t('vuln.dens')}: {detail.densidade ?? '—'}</p>
             <p>{t('vuln.p60')}: {detail.p60 ?? '—'}%</p>
           </>
+        )}
+        {sub === 'setores' && (
+          <SetoresPanel t={t} fmt={fmt} locale={locale} setores={setores} top={setoresTop} total={munTotal} metric={setorMetric} setMetric={setSetorMetric} />
         )}
         {sub === 'insumos' && (
           <div className="space-y-2">

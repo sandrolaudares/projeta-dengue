@@ -20,6 +20,13 @@ export type DengueMapProps = {
   cnesVisible?: boolean;
   cnesLabels?: CnesLabels;
   onCnesLoaded?: (info: { codigo: string; count: number } | null) => void;
+  /** Census tracts of the selected municipality, already decorated with the estimates. */
+  setores?: GeoJSON.FeatureCollection | null;
+  setorFillColor?: unknown;
+  setoresVisible?: boolean;
+  setorPopupHtml?: (props: Record<string, unknown>) => string;
+  /** Desktop: width (px) covered by the legend stack on the left, kept clear when zooming to a municipality. */
+  leftInset?: number;
   onFeatureClick: (info: { level: MapLevel; codigo: string; nome: string; macro: string | null; regiao: string | null }) => void;
 };
 
@@ -47,7 +54,7 @@ const CNES_GROUP_EXPR: any = [
   CNES_COLORS.other,
 ];
 
-function esc(v: unknown): string {
+export function esc(v: unknown): string {
   return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 }
 
@@ -74,6 +81,11 @@ export function DengueMap({
   cnesVisible = true,
   cnesLabels,
   onCnesLoaded,
+  setores = null,
+  setorFillColor,
+  setoresVisible = true,
+  setorPopupHtml,
+  leftInset = 0,
   onFeatureClick,
 }: DengueMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -82,8 +94,8 @@ export function DengueMap({
   const cacheRef = useRef<Cache>({});
   const onClickRef = useRef(onFeatureClick);
   onClickRef.current = onFeatureClick;
-  const stateRef = useRef({ level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes });
-  stateRef.current = { level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes };
+  const stateRef = useRef({ level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes, leftInset });
+  stateRef.current = { level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes, leftInset };
   const lastFitKey = useRef<string | null>(null);
   const cnesCache = useRef<Record<string, GeoJSON.FeatureCollection>>({});
   const cnesWanted = useRef<string | null>(null);
@@ -95,6 +107,29 @@ export function DengueMap({
   const cnesVisibleRef = useRef(cnesVisible);
   cnesVisibleRef.current = cnesVisible;
   const popupRef = useRef<any>(null);
+  const setorRef = useRef({ setores, setorFillColor, setoresVisible });
+  setorRef.current = { setores, setorFillColor, setoresVisible };
+  const setorPopupRef = useRef(setorPopupHtml);
+  setorPopupRef.current = setorPopupHtml;
+
+  const syncSetores = useCallback(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current || !map.getSource('setores')) return;
+    const { setores: fc, setorFillColor: color, setoresVisible: vis } = setorRef.current;
+    map.getSource('setores').setData(fc || { type: 'FeatureCollection', features: [] });
+    if (color) map.setPaintProperty('setores-fill', 'fill-color', color);
+    const v = vis && fc ? 'visible' : 'none';
+    map.setLayoutProperty('setores-fill', 'visibility', v);
+    map.setLayoutProperty('setores-line', 'visibility', v);
+    if (typeof window !== 'undefined') {
+      window.__dengueMapState = {
+        ...(window.__dengueMapState || {}),
+        setoresCount: fc ? fc.features.length : 0,
+        setoresVisible: v === 'visible',
+        setorColor: JSON.stringify(color ?? null),
+      };
+    }
+  }, []);
   const mglRef = useRef<any>(null);
 
   const syncCnes = useCallback(async () => {
@@ -167,6 +202,32 @@ export function DengueMap({
           source: 'mg',
           paint: { 'line-color': '#ffffff', 'line-width': 0.4 },
         });
+        map.addSource('setores', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({
+          id: 'setores-fill',
+          type: 'fill',
+          source: 'setores',
+          layout: { visibility: 'none' },
+          paint: { 'fill-color': '#fdba74', 'fill-opacity': 0.82 },
+        });
+        map.addLayer({
+          id: 'setores-line',
+          type: 'line',
+          source: 'setores',
+          layout: { visibility: 'none' },
+          paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.2, 13, 0.8], 'line-opacity': 0.85 },
+        });
+        map.on('click', 'setores-fill', (e: any) => {
+          if (map.queryRenderedFeatures(e.point, { layers: ['cnes-pts'] }).length > 0) return;
+          const f = e.features?.[0];
+          const build = setorPopupRef.current;
+          if (!f || !build || !mglRef.current) return;
+          popupRef.current?.remove();
+          popupRef.current = new mglRef.current.Popup({ closeButton: true, maxWidth: '300px', offset: 6 })
+            .setLngLat(e.lngLat)
+            .setHTML(build(f.properties || {}))
+            .addTo(map);
+        });
         map.addSource('selmun', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({
           id: 'sel-halo',
@@ -224,7 +285,7 @@ export function DengueMap({
         map.on('mouseenter', 'cnes-pts', () => { map.getCanvas().style.cursor = 'pointer'; });
         map.on('mouseleave', 'cnes-pts', () => { map.getCanvas().style.cursor = ''; });
         map.on('click', 'fill', (e: any) => {
-          if (map.queryRenderedFeatures(e.point, { layers: ['cnes-pts'] }).length > 0) return;
+          if (map.queryRenderedFeatures(e.point, { layers: ['cnes-pts', 'setores-fill'] }).length > 0) return;
           const p = e.features?.[0]?.properties;
           if (!p) return;
           onClickRef.current({
@@ -240,6 +301,7 @@ export function DengueMap({
         readyRef.current = true;
         applyView(map, cacheRef, stateRef.current, lastFitKey, true);
         syncCnes();
+        syncSetores();
       });
     })();
     return () => {
@@ -265,6 +327,10 @@ export function DengueMap({
   }, [level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes]);
 
   useEffect(() => {
+    syncSetores();
+  }, [setores, setorFillColor, setoresVisible, syncSetores]);
+
+  useEffect(() => {
     syncCnes();
   }, [selectedMunicipality, cnesVisible, syncCnes]);
 
@@ -272,17 +338,19 @@ export function DengueMap({
 }
 
 /** Padding that keeps the municipality clear of the right panel (desktop) or the bottom sheet (mobile). */
-function fitPadding(map: any) {
+function fitPadding(map: any, leftInset = 0) {
   const c = map.getContainer() as HTMLElement;
   const w = c.clientWidth;
   const h = c.clientHeight;
   const desktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
   if (desktop) {
     const right = Math.min(26 * 16 + 24, Math.round(w * 0.5));
-    return { top: 56, bottom: 56, left: 56, right };
+    // Keep the municipality clear of the legend stack when there is room for it.
+    const left = leftInset > 0 && w - right - leftInset - 72 >= 360 ? leftInset + 24 : 56;
+    return { top: 56, bottom: 56, left, right };
   }
   // Mobile: toolbar on the right, municipality sheet takes the bottom 42% of the viewport.
-  return { top: 24, bottom: Math.round((typeof window !== 'undefined' ? window.innerHeight : h) * 0.42) + 16, left: 24, right: 64 };
+  return { top: 24, bottom: Math.round((typeof window !== 'undefined' ? window.innerHeight : h) * 0.42) + 72, left: 24, right: 64 };
 }
 
 async function applyView(
@@ -296,6 +364,7 @@ async function applyView(
     macro: string | null;
     selectedMunicipality: string | null;
     allowedCodes?: Set<string> | null;
+    leftInset?: number;
   },
   lastFitKey: { current: string | null },
   first: boolean,
@@ -356,7 +425,7 @@ async function applyView(
     lastFitKey.current = fitKey;
     if (selBBox) {
       map.fitBounds([[selBBox[0], selBBox[1]], [selBBox[2], selBBox[3]]], {
-        padding: fitPadding(map),
+        padding: fitPadding(map, state.leftInset || 0),
         maxZoom: 13,
         duration: first ? 0 : 700,
       });

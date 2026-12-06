@@ -66,7 +66,8 @@
     "internacoes": "Internações",
     "censo": "Perfil Censo",
     "insumos": "Insumos",
-    "how": "Como calculamos"
+    "how": "Como calculamos",
+    "setores": "Setores"
   },
   "panorama": {
     "question": "Onde a dengue vai subir nos próximos meses?",
@@ -218,6 +219,66 @@
       "empresarial": "Privada (empresarial)",
       "sem_fins_lucrativos": "Sem fins lucrativos",
       "pessoa_fisica": "Pessoa física"
+    }
+  },
+  "setores": {
+    "title": "Setores censitários (estimativa)",
+    "toggle": "Mostrar setores censitários",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "metric": "Indicador do setor",
+    "m": {
+      "inc": "Incidência estimada (por 100 mil)",
+      "casos": "Casos estimados",
+      "idx": "Índice de vulnerabilidade",
+      "pop": "População (Censo 2022)",
+      "san": "Déficit de saneamento"
+    },
+    "idxLow": "menos vulnerável",
+    "idxHigh": "mais vulnerável",
+    "noData": "Sem moradores ou sem dado",
+    "estimate": "Estimativa: a projeção do município repartida entre os setores com dados do Censo 2022. Não são casos observados.",
+    "source": "Fonte: IBGE, Censo 2022 (malha de setores e Agregados por Setores Censitários).",
+    "loading": "Carregando setores…",
+    "none": "Sem setores para este município.",
+    "count": "{count} setores",
+    "popup": {
+      "setor": "Setor",
+      "bairro": "Bairro",
+      "casos": "Casos estimados",
+      "intervalo": "Faixa",
+      "inc": "Incidência estimada",
+      "per100k": "por 100 mil",
+      "idx": "Índice de vulnerabilidade",
+      "pct": "mais vulnerável que {pct}% dos setores do município",
+      "pop": "Moradores",
+      "san": "Déficit de saneamento",
+      "agua": "sem água de rede",
+      "esgoto": "sem esgoto adequado",
+      "lixo": "sem coleta de lixo",
+      "renda": "Renda média do responsável",
+      "dens": "Densidade",
+      "densUnit": "hab/km²",
+      "kids": "Crianças de 0 a 14 anos",
+      "urbano": "Urbano",
+      "rural": "Rural",
+      "mult": "Peso relativo de risco"
+    },
+    "panel": {
+      "intro": "O SINAN público não informa onde, dentro do município, cada caso aconteceu. Por isso, aqui a projeção do município é repartida entre os setores censitários, conforme a população e um índice de vulnerabilidade do Censo 2022 (saneamento, renda, densidade e crianças). É uma estimativa para priorizar ações, não uma contagem de casos.",
+      "total": "Total do município no horizonte escolhido",
+      "interval95": "faixa de 95% do modelo (soma dos meses)",
+      "intervalScen": "faixa entre os cenários otimista e crítico",
+      "sum": "Soma dos setores",
+      "top": "10 setores prioritários",
+      "topHint": "Maior incidência estimada, entre setores com pelo menos 100 moradores.",
+      "cols": {
+        "setor": "Setor",
+        "casos": "Casos est.",
+        "inc": "Inc./100 mil",
+        "idx": "Índice"
+      },
+      "method": "Como estimamos por setor"
     }
   }
 }

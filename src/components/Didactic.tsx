@@ -109,8 +109,26 @@ export function Didactic() {
         {bh && <p className="mt-2">{en ? 'Base year' : 'Ano base'}: {fmt.format(bh.cenarios.base)} · {en ? 'Optimistic' : 'Otimista'}: {fmt.format(bh.cenarios.otimista)} · {en ? 'Critical' : 'Crítico'}: {fmt.format(bh.cenarios.critico)}</p>}
       </section>
 
+      <section className="card scroll-mt-4" id="setores">
+        <h2 className="text-xl font-semibold">8. {en ? 'Census tracts: an estimate, not observed cases' : 'Setores censitários: estimativa, não casos observados'}</h2>
+        <p className="text-sm mt-2">{en
+          ? 'Public SINAN data give the municipality of residence, not the address, so we cannot count cases by census tract. When you open a municipality, the app takes the municipal projection for the chosen horizon and scenario and shares it out across the tracts of the 2022 Census. Each tract receives a part proportional to its population times a relative risk weight from a vulnerability index. The tract values always add up to the municipal total.'
+          : 'O SINAN público informa o município de residência, não o endereço, então não dá para contar casos por setor censitário. Quando você abre um município, o app pega a projeção municipal do horizonte e do cenário escolhidos e reparte entre os setores do Censo 2022. Cada setor recebe uma parte proporcional à sua população vezes um peso relativo de risco, tirado de um índice de vulnerabilidade. A soma dos setores é sempre igual ao total do município.'}</p>
+        <ol className="list-decimal ml-5 text-sm space-y-1 mt-2">
+          <li>{en ? 'Components (2022 Census, tract aggregates): sanitation deficit (mean share of households without piped water, without adequate sewage — public network or septic tank connected to it — and without garbage collection), mean income of the household head, residents per km², and share of residents aged 0 to 14.' : 'Componentes (Censo 2022, agregados por setor): déficit de saneamento (média das proporções de domicílios sem água de rede, sem esgoto adequado, isto é, rede geral ou fossa séptica ligada à rede, e sem coleta de lixo), renda média do responsável pelo domicílio, moradores por km² e proporção de moradores de 0 a 14 anos.'}</li>
+          <li>{en ? 'Each component becomes a z-score among the inhabited tracts of the same municipality (capped at ±3). Income and density use the logarithm; income enters with the sign flipped (lower income, more risk). A value withheld by IBGE for confidentiality takes the municipal median (z ≈ 0).' : 'Cada componente vira um z-score entre os setores habitados do mesmo município (limitado a ±3). Renda e densidade entram em logaritmo; a renda entra com sinal invertido (menos renda, mais risco). Valor omitido pelo IBGE por sigilo recebe a mediana do município (z ≈ 0).'}</li>
+          <li>{en ? 'Index = 0.40 × sanitation + 0.30 × low income + 0.20 × density + 0.10 × children.' : 'Índice = 0,40 × saneamento + 0,30 × renda baixa + 0,20 × densidade + 0,10 × crianças.'}</li>
+          <li>{en ? 'Relative risk weight = exp(0.35 × index), kept between 0.5× and 2×. So a tract never gets more than twice, nor less than half, the per-capita share of the municipality average.' : 'Peso relativo de risco = exp(0,35 × índice), limitado entre 0,5× e 2×. Assim nenhum setor recebe mais que o dobro, nem menos que a metade, da parte per capita média do município.'}</li>
+          <li>{en ? 'Tract share = population × weight ÷ the sum over the municipality. Estimated cases = municipal projection × share; estimated incidence = cases ÷ population × 100,000. The municipal range (95% band of the model at 3 months; optimistic–critical range for longer horizons) is carried over in the same proportion.' : 'Parte do setor = população × peso ÷ soma do município. Casos estimados = projeção municipal × parte; incidência estimada = casos ÷ população × 100 mil. A faixa do município (95% do modelo em 3 meses; entre otimista e crítico nos horizontes longos) é levada na mesma proporção.'}</li>
+        </ol>
+        <p className="text-sm mt-2">{en
+          ? 'Weights were set by judgment, following the literature on sanitation, income and crowding as dengue risk factors; they were not fitted to tract cases, because those do not exist in public data. Use the map to prioritize visits, larval surveys and communication, not as a forecast for a street. The uncertainty of a tract is larger than that of the municipality.'
+          : 'Os pesos foram definidos por julgamento, seguindo a literatura sobre saneamento, renda e adensamento como fatores de risco da dengue; não foram ajustados a casos por setor, porque esses dados não existem publicamente. Use o mapa para priorizar visitas, LIRAa e comunicação, não como previsão para uma rua. A incerteza de um setor é maior que a do município.'}</p>
+        <p className="text-xs text-gray-600 mt-2">{en ? 'Sources' : 'Fontes'}: IBGE — {en ? '2022 census tract boundaries (MG_setores_CD2022.gpkg) and Agregados por Setores Censitários (basic, demography, household characteristics part 2, income of the household head).' : 'malha de setores censitários 2022 (MG_setores_CD2022.gpkg) e Agregados por Setores Censitários (básico, demografia, características do domicílio parte 2, renda do responsável).'}</p>
+      </section>
+
       <section className="card">
-        <h2 className="text-xl font-semibold">8. {en ? 'How close we were in the past' : 'Quão perto chegamos no passado'}</h2>
+        <h2 className="text-xl font-semibold">9. {en ? 'How close we were in the past' : 'Quão perto chegamos no passado'}</h2>
         <p className="text-sm mt-2">{en
           ? 'We hid the seasons 2022/23, 2023/24 and 2024/25, trained only on earlier months, and scored the guesses. WIS punishes both a wrong center and a band that is too narrow or too wide. Skill above zero means better than “same month last year”. The numbers on the Methods tab are those scores, not a slogan.'
           : 'Escondemos as temporadas 2022/23, 2023/24 e 2024/25, treinamos só com os meses anteriores e pontuamos o chute. O WIS pune tanto o centro errado quanto uma faixa estreita ou larga demais. Habilidade acima de zero significa melhor do que “o mesmo mês do ano passado”. Os números na aba Metodologia são essas notas, não um slogan.'}</p>
@@ -118,7 +136,7 @@ export function Didactic() {
       </section>
 
       <section className="card">
-        <h2 className="text-xl font-semibold">9. {en ? 'Limits and care' : 'Limitações e cuidados'}</h2>
+        <h2 className="text-xl font-semibold">10. {en ? 'Limits and care' : 'Limitações e cuidados'}</h2>
         <ul className="list-disc ml-5 text-sm space-y-1 mt-2">
           <li>{en ? 'A municipality with almost no dengue is flagged as low confidence.' : 'Município com quase nenhuma dengue recebe o aviso de baixa confiança.'}</li>
           <li>{en ? 'MODIS NDVI is a zonal mean (500 m overview) for 2015–2026, except August–October 2025, when the catalog had no scene. Forest is MapBiomas collection 11 secondary vegetation and annual deforestation, not the full forest class. Elevation is a 9-point Copernicus DEM sample, not a polygon zonal statistic.' : 'O NDVI MODIS é a média zonal (overview de 500 m) de 2015 a 2026, exceto agosto–outubro de 2025, quando o catálogo não tinha cena. Floresta aqui é vegetação secundária e desmatamento anual do MapBiomas coleção 11, não a classe de floresta inteira. A elevação é uma amostra de 9 pontos do Copernicus DEM, não a estatística zonal do polígono.'}</li>
@@ -128,7 +146,7 @@ export function Didactic() {
       </section>
 
       <section className="card">
-        <h2 className="text-xl font-semibold">10. {en ? 'Glossary and references' : 'Glossário e referências'}</h2>
+        <h2 className="text-xl font-semibold">11. {en ? 'Glossary and references' : 'Glossário e referências'}</h2>
         <ul className="list-disc ml-5 text-sm space-y-1 mt-2">
           <li><strong>SINAN</strong> — {en ? 'national notifiable-disease system.' : 'sistema nacional de agravos de notificação.'}</li>
           <li><strong>SIH/SUS</strong> — {en ? 'hospital information system. AIH is the admission record.' : 'sistema de informações hospitalares. AIH é a guia da internação.'}</li>
