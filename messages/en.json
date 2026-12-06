@@ -160,16 +160,16 @@
   "about": {
     "nav": "About",
     "title": "About",
-    "lead": "Dengue-MG was developed by Sandro Laudares, Rafael Lara Mazoni Andrade and Paulo Fernando Braga Carvalho.",
+    "lead": "Dengue-MG was developed by Sandro Laudares, Rafael Lara Mazoni Andrade, Paulo Fernando Braga Carvalho and Adriano José de Barros.",
     "description": "The app projects dengue cases and hospitalisations for the 853 municipalities of Minas Gerais, using data from SINAN, SIH/SUS and IBGE.",
     "how": "How we calculate the projections",
     "home": "Back to the map",
     "metaTitle": "About — Dengue-MG",
-    "metaDescription": "Dengue-MG projects dengue cases and hospitalisations for the 853 municipalities of Minas Gerais. Developed by Sandro Laudares, Rafael Lara Mazoni Andrade and Paulo Fernando Braga Carvalho. Funding: FAPEMIG, project APQ-04929-26."
+    "metaDescription": "Dengue-MG projects dengue cases and hospitalisations for the 853 municipalities of Minas Gerais. Developed by Sandro Laudares, Rafael Lara Mazoni Andrade, Paulo Fernando Braga Carvalho and Adriano José de Barros. Funding: FAPEMIG, project APQ-04929-26."
   },
   "splash": {
     "enter": "Enter",
-    "developed": "Developed by Sandro Laudares, Rafael Lara Mazoni Andrade and Paulo Fernando Braga Carvalho",
+    "developed": "Developed by Sandro Laudares, Rafael Lara Mazoni Andrade, Paulo Fernando Braga Carvalho and Adriano José de Barros",
     "close": "Close and enter"
   },
   "ui": {

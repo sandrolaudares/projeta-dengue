@@ -160,16 +160,16 @@
   "about": {
     "nav": "Sobre",
     "title": "Sobre",
-    "lead": "O Dengue-MG foi desenvolvido por Sandro Laudares, Rafael Lara Mazoni Andrade e Paulo Fernando Braga Carvalho.",
+    "lead": "O Dengue-MG foi desenvolvido por Sandro Laudares, Rafael Lara Mazoni Andrade, Paulo Fernando Braga Carvalho e Adriano José de Barros.",
     "description": "O aplicativo projeta casos de dengue e internações para os 853 municípios de Minas Gerais, a partir de dados do SINAN, do SIH/SUS e do IBGE.",
     "how": "Saiba como calculamos as projeções",
     "home": "Voltar ao mapa",
     "metaTitle": "Sobre — Dengue-MG",
-    "metaDescription": "O Dengue-MG projeta casos de dengue e internações nos 853 municípios de Minas Gerais. Desenvolvido por Sandro Laudares, Rafael Lara Mazoni Andrade e Paulo Fernando Braga Carvalho. Financiamento: FAPEMIG, projeto APQ-04929-26."
+    "metaDescription": "O Dengue-MG projeta casos de dengue e internações nos 853 municípios de Minas Gerais. Desenvolvido por Sandro Laudares, Rafael Lara Mazoni Andrade, Paulo Fernando Braga Carvalho e Adriano José de Barros. Financiamento: FAPEMIG, projeto APQ-04929-26."
   },
   "splash": {
     "enter": "Entrar",
-    "developed": "Desenvolvido por Sandro Laudares, Rafael Lara Mazoni Andrade e Paulo Fernando Braga Carvalho",
+    "developed": "Desenvolvido por Sandro Laudares, Rafael Lara Mazoni Andrade, Paulo Fernando Braga Carvalho e Adriano José de Barros",
     "close": "Fechar e entrar"
   },
   "ui": {
