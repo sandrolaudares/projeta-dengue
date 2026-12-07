@@ -337,6 +337,22 @@ export function DengueMap({
   return <div ref={containerRef} className="absolute inset-0" data-testid="dengue-map" />;
 }
 
+const limiteCache: Record<string, GeoJSON.Feature | null> = {};
+
+async function loadLimite(code: string): Promise<GeoJSON.Feature | null> {
+  if (code in limiteCache) return limiteCache[code];
+  try {
+    const r = await fetch(`/data/limites/${code}.json`);
+    const j = r.ok ? await r.json() : null;
+    const feat: GeoJSON.Feature | null = j?.type === 'Feature' ? j : (j?.features?.[0] ?? null);
+    limiteCache[code] = feat;
+    return feat;
+  } catch {
+    limiteCache[code] = null;
+    return null;
+  }
+}
+
 /** Padding that keeps the municipality clear of the right panel (desktop) or the bottom sheet (mobile). */
 function fitPadding(map: any, leftInset = 0) {
   const c = map.getContainer() as HTMLElement;
@@ -380,12 +396,12 @@ async function applyView(
   await loadLevel(state.level);
   // The selected municipality's geometry is needed whatever level is shown.
   const munFc = state.selectedMunicipality ? await loadLevel('municipio') : null;
+  const limite = state.selectedMunicipality ? await loadLimite(state.selectedMunicipality) : null;
   // If the user already changed level while this fetch was in flight, bail.
   if (!map.getSource('mg')) return;
   const raw = cache.current[state.level];
   if (!raw) return;
-  const decorated = decorateFeatureCollection(raw, state.horizon, state.scenario);
-  map.getSource('mg').setData(decorated);
+  let decorated = decorateFeatureCollection(raw, state.horizon, state.scenario);
   const parts: any[] = ['all'];
   if (state.macro) parts.push(['==', ['get', 'macro'], state.macro]);
   if (state.allowedCodes && state.allowedCodes.size > 0 && state.level === 'municipio') {
@@ -398,9 +414,25 @@ async function applyView(
   map.setPaintProperty('line', 'line-width', state.level === 'macro' ? 1.4 : state.level === 'regiao' ? 0.8 : 0.4);
 
   // Selected municipality: thick outline, other municipalities faded.
-  const selFeature = state.selectedMunicipality && munFc
+  // Prefer the high-detail 2024 outline (lazy-loaded) so zoomed-in shapes stay faithful.
+  let selFeature = state.selectedMunicipality && munFc
     ? munFc.features.find((f) => String(f.properties?.codigo) === state.selectedMunicipality) || null
     : null;
+  if (selFeature && limite?.geometry) {
+    const bbox = (limite.properties as { bbox?: number[] } | null)?.bbox || selFeature.properties?.bbox;
+    selFeature = { ...selFeature, geometry: limite.geometry, properties: { ...selFeature.properties, bbox } };
+    if (state.level === 'municipio') {
+      decorated = {
+        ...decorated,
+        features: decorated.features.map((f) => (
+          String(f.properties?.codigo) === state.selectedMunicipality
+            ? { ...f, geometry: limite.geometry, properties: { ...f.properties, bbox } }
+            : f
+        )),
+      };
+    }
+  }
+  map.getSource('mg').setData(decorated);
   map.getSource('selmun')?.setData({ type: 'FeatureCollection', features: selFeature ? [selFeature] : [] });
   map.setPaintProperty(
     'fill',
@@ -450,6 +482,7 @@ async function applyView(
       ...(window.__dengueMapState || {}),
       selected: state.selectedMunicipality,
       selectedFound: Boolean(selFeature),
+      limiteDetail: Boolean(selFeature && limite?.geometry),
       level: state.level,
       metric: state.metric,
       horizon: state.horizon,

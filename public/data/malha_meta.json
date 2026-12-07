@@ -1,0 +1,84 @@
+{
+  "fonte": "IBGE, Malha Municipal 2024 (MG_Municipios_2024)",
+  "fonte_url": "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_municipais/municipio_2024/UFs/MG/MG_Municipios_2024.zip",
+  "data_fonte": "2025-04-29",
+  "gerado_em": "2026-12-06",
+  "crs_origem": "EPSG:4674 (SIRGAS 2000, geográfico)",
+  "crs_armazenado": "EPSG:4326",
+  "reprojecao": "4674 → 4326. SIRGAS 2000 e WGS 84 compartilham o elipsoide GRS80; a diferença é desprezível nesta escala (sub-metro).",
+  "exibicao": "MapLibre GL usa Web Mercator (EPSG:3857) só na tela. A ~20°S, num município de ~14 km, a variação de escala é da ordem de 0,1% — não explica a forma distorcida anterior.",
+  "simplificacao": {
+    "metodo": "shapely.coverage_simplify (preserva fronteiras comuns entre municípios)",
+    "tolerancia_estadual_graus": 0.0005,
+    "tolerancia_detalhe_graus": 0.0001
+  },
+  "municipios": 853,
+  "tamanho_mg_geojson_mb": 12.97,
+  "tamanho_mg_gzip_mb": 4.07,
+  "tamanho_macro_mb": 2.46,
+  "tamanho_regioes_mb": 5.25,
+  "iou_antes": {
+    "n": 853,
+    "min": 0.826421,
+    "p01": 0.960785,
+    "p05": 0.968927,
+    "median": 0.983916,
+    "mean": 0.9827,
+    "max": 0.996376,
+    "n_lt_0_98": 265,
+    "n_lt_0_99": 714
+  },
+  "iou_depois_estadual": {
+    "n": 853,
+    "min": 0.987482,
+    "p01": 0.99587,
+    "p05": 0.996859,
+    "median": 0.998544,
+    "mean": 0.998399,
+    "max": 0.999877,
+    "n_lt_0_98": 0,
+    "n_lt_0_99": 1
+  },
+  "iou_depois_detalhe": {
+    "n": 853,
+    "min": 0.998544,
+    "p01": 0.999608,
+    "p05": 0.999683,
+    "median": 0.999897,
+    "mean": 0.99987,
+    "max": 0.999994,
+    "n_lt_0_98": 0,
+    "n_lt_0_99": 0
+  },
+  "joao_monlevade_313620": {
+    "antes": {
+      "codigo": "313620",
+      "iou": 0.9760136431311034,
+      "v_off": 1808,
+      "v_cur": 38
+    },
+    "depois_estadual": {
+      "codigo": "313620",
+      "nome": "João Monlevade",
+      "iou": 0.9977038786201159,
+      "v_off": 1808,
+      "v_state": 227,
+      "v_detail": 773
+    },
+    "iou_detalhe": 0.999772
+  },
+  "setores": {
+    "setores_recortados_municipios": [
+      "310600",
+      "313620",
+      "316295",
+      "317120"
+    ],
+    "motivo": "Ajuste de limite entre a malha de setores do Censo 2022 e a Malha Municipal 2024. Demais municípios já coincidiam (IoU ≥ 0,99 no união bruto). Os atributos continuam os do Censo 2022.",
+    "municipios_com_lacuna_residual_iou_lt_0_99": [
+      "310600",
+      "316295"
+    ]
+  },
+  "observacao_setores": "Os setores censitários vêm da malha do Censo 2022. Em quase todos os municípios ela coincide com a Malha Municipal 2024; em uns poucos (entre eles João Monlevade) houve ajuste de limite. O desenho dos setores foi recortado ao limite 2024; os atributos permanecem os do Censo 2022. Não são casos observados."
+}

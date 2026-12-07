@@ -151,8 +151,8 @@ def main():
             union = as_valid(unary_union(geoms))
             if union is None:
                 raise SystemExit(f"empty union for {group_key}={key}")
-            union = union.simplify(0.002, preserve_topology=True)
-            union = as_valid(union) or union
+            # Não simplificar de novo: a malha já foi simplificada em rebuild_malha_2024.py
+            # com coverage_simplify, e um simplify(0.002) extra destoa as fronteiras.
             s = stats[key]
             pop = s["pop"] or None
             proj3 = round(s["proj3"], 1) if s["n"] else None

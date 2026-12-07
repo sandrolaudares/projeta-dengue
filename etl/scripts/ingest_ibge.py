@@ -186,7 +186,9 @@ def load_malha() -> gpd.GeoDataFrame:
         raise RuntimeError(f"código do município não encontrado na malha: {list(gdf.columns)}")
     gdf["codigo7"] = gdf["codigo7"].astype(str).str[:7]
     gdf = gdf.to_crs(4674)
-    gdf["geometry"] = gdf.geometry.simplify(0.002, preserve_topology=True)
+    # NÃO usar simplify(0.002): isso destruiu a forma de João Monlevade (1.808 → 38 vértices).
+    # A geometria publicada vem de etl/scripts/rebuild_malha_2024.py (coverage_simplify).
+    # Se este script rodar de novo, preserve a malha; a simplificação oficial está no rebuild.
     gdf["centroid"] = gdf.geometry.representative_point()
     gdf["lat"] = gdf.centroid.y
     gdf["lon"] = gdf.centroid.x
