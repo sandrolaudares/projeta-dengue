@@ -33,6 +33,8 @@ export type DengueMapProps = {
   osmCats?: string[];
   comercialVisible?: boolean;
   osmLabels?: Record<string, string>;
+  /** Fill / land-use / tract opacity when a municipality is selected (so OSM streets show through). */
+  themeOpacity?: number;
   /** Desktop: width (px) covered by the legend stack on the left, kept clear when zooming to a municipality. */
   leftInset?: number;
   onFeatureClick: (info: { level: MapLevel; codigo: string; nome: string; macro: string | null; regiao: string | null }) => void;
@@ -71,6 +73,101 @@ export function esc(v: unknown): string {
 const DEFAULT_CENTER: [number, number] = [-44.6, -18.5];
 const DEFAULT_ZOOM = 5.2;
 
+const OSM_ATTR = '© OpenStreetMap © OpenFreeMap';
+const CARTO_ATTR = '© OpenStreetMap © CARTO';
+const HIDE_BASEMAP_FILL = /^(park|landcover|landuse|ne2)/;
+
+function cartoTiles(kind: string): string[] {
+  return ['a', 'b', 'c', 'd'].map((s) => `https://${s}.basemaps.cartocdn.com/${kind}/{z}/{x}/{y}@2x.png`);
+}
+
+const CARTO_STYLE = {
+  version: 8 as const,
+  sources: {
+    'carto-streets': { type: 'raster' as const, tiles: cartoTiles('light_nolabels'), tileSize: 256, maxzoom: 20, attribution: CARTO_ATTR },
+    'carto-labels': { type: 'raster' as const, tiles: cartoTiles('light_only_labels'), tileSize: 256, maxzoom: 20, attribution: CARTO_ATTR },
+  },
+  layers: [
+    { id: 'bg', type: 'background' as const, paint: { 'background-color': '#e7eef6' } },
+    { id: 'carto-streets', type: 'raster' as const, source: 'carto-streets' },
+    { id: 'carto-labels', type: 'raster' as const, source: 'carto-labels' },
+  ],
+};
+
+/** OpenFreeMap Positron (vector, no key). Falls back to CARTO light raster if the style cannot be fetched. */
+async function loadBasemapStyle(): Promise<any> {
+  try {
+    const ctrl = typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(8000) : undefined;
+    const r = await fetch('https://tiles.openfreemap.org/styles/positron', ctrl ? { signal: ctrl } : undefined);
+    if (!r.ok) throw new Error(String(r.status));
+    const style = await r.json();
+    style.layers = (style.layers || []).filter((l: { id: string }) => !HIDE_BASEMAP_FILL.test(l.id));
+    if (style.sources?.openmaptiles) style.sources.openmaptiles.attribution = OSM_ATTR;
+    return style;
+  } catch {
+    return CARTO_STYLE;
+  }
+}
+
+/** Positron roads are near-white (made for a pale canvas) and vanish under choropleths. Darken them. */
+function emphasizeStreets(map: any) {
+  const colors: Record<string, string> = {
+    highway_path: '#78716c',
+    highway_minor: '#44403c',
+    highway_major_casing: '#1c1917',
+    highway_major_inner: '#292524',
+    highway_major_subtle: '#57534e',
+    highway_motorway_casing: '#1c1917',
+    highway_motorway_inner: '#1c1917',
+    highway_motorway_subtle: '#44403c',
+    highway_motorway_bridge_casing: '#1c1917',
+    highway_motorway_bridge_inner: '#1c1917',
+    railway: '#57534e',
+    railway_dashline: '#57534e',
+    railway_service: '#78716c',
+    railway_service_dashline: '#78716c',
+    railway_transit: '#78716c',
+    railway_transit_dashline: '#78716c',
+  };
+  for (const [id, color] of Object.entries(colors)) {
+    if (!map.getLayer(id)) continue;
+    try {
+      map.setPaintProperty(id, 'line-color', color);
+      map.setPaintProperty(id, 'line-opacity', 1);
+    } catch { /* ignore missing paint */ }
+  }
+}
+
+function firstLabelLayer(map: any): string | undefined {
+  const layers = map.getStyle()?.layers || [];
+  return layers.find((l: { type: string; id: string }) => l.type === 'symbol' || l.id === 'carto-labels')?.id;
+}
+
+function reportBasemap(map: any) {
+  if (typeof window === 'undefined') return;
+  const style = map.getStyle() || { sources: {}, layers: [] };
+  const srcs = Object.keys(style.sources || {});
+  const roadIds = (style.layers || [])
+    .filter((l: { id: string; type: string }) => l.type === 'line' && /highway|railway|road_/.test(l.id) && map.getLayer(l.id))
+    .map((l: { id: string }) => l.id);
+  let roadFeatures = 0;
+  try {
+    // First argument is a point/box; passing options there would query a single pixel.
+    const canvas = map.getCanvas();
+    const box: [[number, number], [number, number]] = [[0, 0], [canvas.width, canvas.height]];
+    roadFeatures = roadIds.length ? map.queryRenderedFeatures(box, { layers: roadIds }).length : 0;
+  } catch { /* style not ready */ }
+  const rasterOn = srcs.includes('carto-streets') && map.getLayer('carto-streets');
+  window.__dengueMapState = {
+    ...(window.__dengueMapState || {}),
+    hasBasemap: srcs.includes('openmaptiles') || srcs.includes('carto-streets'),
+    basemapSource: srcs.includes('openmaptiles') ? 'openfreemap' : (srcs.includes('carto-streets') ? 'carto' : 'none'),
+    roadFeatures,
+    themeOpacity: map.getPaintProperty?.('fill', 'fill-opacity') ?? null,
+    rasterBasemap: Boolean(rasterOn),
+  };
+}
+
 type Cache = Partial<Record<MapLevel, GeoJSON.FeatureCollection>>;
 
 declare global {
@@ -96,6 +193,7 @@ export function DengueMap({
   setoresVisible = true,
   setorPopupHtml,
   leftInset = 0,
+  themeOpacity = 0.50,
   luImage = null,
   osm = null,
   osmCats = [],
@@ -109,8 +207,8 @@ export function DengueMap({
   const cacheRef = useRef<Cache>({});
   const onClickRef = useRef(onFeatureClick);
   onClickRef.current = onFeatureClick;
-  const stateRef = useRef({ level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes, leftInset });
-  stateRef.current = { level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes, leftInset };
+  const stateRef = useRef({ level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes, leftInset, themeOpacity });
+  stateRef.current = { level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes, leftInset, themeOpacity };
   const lastFitKey = useRef<string | null>(null);
   const cnesCache = useRef<Record<string, GeoJSON.FeatureCollection>>({});
   const cnesWanted = useRef<string | null>(null);
@@ -133,6 +231,9 @@ export function DengueMap({
     const { setores: fc, setorFillColor: color, setoresVisible: vis } = setorRef.current;
     map.getSource('setores').setData(fc || { type: 'FeatureCollection', features: [] });
     if (color) map.setPaintProperty('setores-fill', 'fill-color', color);
+    if (stateRef.current.selectedMunicipality) {
+      map.setPaintProperty('setores-fill', 'fill-opacity', stateRef.current.themeOpacity ?? 0.5);
+    }
     const v = vis && fc ? 'visible' : 'none';
     map.setLayoutProperty('setores-fill', 'visibility', v);
     map.setLayoutProperty('setores-line', 'visibility', v);
@@ -160,6 +261,7 @@ export function DengueMap({
       map.getSource('lu-img').updateImage({ url: img.url, coordinates: img.coords });
       luUrlRef.current = img.url;
     }
+    map.setPaintProperty('lu-img', 'raster-opacity', stateRef.current.themeOpacity ?? 0.5);
     map.setLayoutProperty('lu-img', 'visibility', img ? 'visible' : 'none');
     map.getSource('osm').setData(fc || { type: 'FeatureCollection', features: [] });
     map.setFilter('osm-pts', ['in', ['get', 'k'], ['literal', cats && cats.length ? cats : ['__none__']]]);
@@ -223,32 +325,38 @@ export function DengueMap({
       mglRef.current = maplibregl;
       maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
       if (dead || !containerRef.current) return;
+      const basemapStyle = await loadBasemapStyle();
+      if (dead || !containerRef.current) return;
       map = new maplibregl.Map({
         container: containerRef.current,
-        style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#e7eef6' } }] },
+        style: basemapStyle as any,
         center: DEFAULT_CENTER,
         zoom: DEFAULT_ZOOM,
+        maxPitch: 0,
         attributionControl: false,
       });
+      map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
       mapRef.current = map;
       if (typeof window !== 'undefined') window.__dengueMap = map;
       const ro = new ResizeObserver(() => { try { map.resize(); } catch { /* ignore */ } });
       if (containerRef.current) ro.observe(containerRef.current);
       map._resizeObserver = ro;
       map.on('load', () => {
+        const below = firstLabelLayer(map);
+        emphasizeStreets(map);
         map.addSource('mg', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({
           id: 'fill',
           type: 'fill',
           source: 'mg',
           paint: { 'fill-color': '#d1d5db', 'fill-opacity': 0.88 },
-        });
+        }, below);
         map.addLayer({
           id: 'line',
           type: 'line',
           source: 'mg',
           paint: { 'line-color': '#ffffff', 'line-width': 0.4 },
-        });
+        }, below);
         map.addSource('setores', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({
           id: 'setores-fill',
@@ -256,14 +364,14 @@ export function DengueMap({
           source: 'setores',
           layout: { visibility: 'none' },
           paint: { 'fill-color': '#fdba74', 'fill-opacity': 0.82 },
-        });
+        }, below);
         map.addLayer({
           id: 'setores-line',
           type: 'line',
           source: 'setores',
           layout: { visibility: 'none' },
           paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.2, 13, 0.8], 'line-opacity': 0.85 },
-        });
+        }, below);
         map.addSource('lu-img', {
           type: 'image',
           url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
@@ -274,8 +382,8 @@ export function DengueMap({
           type: 'raster',
           source: 'lu-img',
           layout: { visibility: 'none' },
-          paint: { 'raster-opacity': 0.88, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 },
-        }, 'setores-line');
+          paint: { 'raster-opacity': 0.5, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 },
+        }, below);
         map.addSource('osm', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({
           id: 'osm-com-fill',
@@ -284,7 +392,7 @@ export function DengueMap({
           filter: ['==', ['get', 'k'], 'comercial'],
           layout: { visibility: 'none' },
           paint: { 'fill-color': COMERCIAL_COLOR, 'fill-opacity': 0.28 },
-        });
+        }, below);
         map.addLayer({
           id: 'osm-com-line',
           type: 'line',
@@ -292,7 +400,7 @@ export function DengueMap({
           filter: ['==', ['get', 'k'], 'comercial'],
           layout: { visibility: 'none' },
           paint: { 'line-color': COMERCIAL_COLOR, 'line-width': 1.4, 'line-dasharray': [2, 1] },
-        });
+        }, below);
         map.addLayer({
           id: 'osm-pts',
           type: 'circle',
@@ -344,14 +452,14 @@ export function DengueMap({
           source: 'selmun',
           layout: { 'line-join': 'round' },
           paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.9 },
-        });
+        }, below);
         map.addLayer({
           id: 'sel',
           type: 'line',
           source: 'selmun',
           layout: { 'line-join': 'round' },
           paint: { 'line-color': '#0f172a', 'line-width': 3.2 },
-        });
+        }, below);
         map.addSource('cnes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({
           id: 'cnes-halo',
@@ -412,6 +520,9 @@ export function DengueMap({
         syncCnes();
         syncSetores();
         syncLu();
+        reportBasemap(map);
+        map.on('moveend', () => reportBasemap(map));
+        map.on('idle', () => reportBasemap(map));
       });
     })();
     return () => {
@@ -434,7 +545,7 @@ export function DengueMap({
     const map = mapRef.current;
     if (!map || !readyRef.current) return;
     applyView(map, cacheRef, stateRef.current, lastFitKey, false);
-  }, [level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes]);
+  }, [level, metric, horizon, scenario, macro, selectedMunicipality, allowedCodes, themeOpacity]);
 
   useEffect(() => {
     syncSetores();
@@ -495,6 +606,7 @@ async function applyView(
     selectedMunicipality: string | null;
     allowedCodes?: Set<string> | null;
     leftInset?: number;
+    themeOpacity?: number;
   },
   lastFitKey: { current: string | null },
   first: boolean,
@@ -552,7 +664,7 @@ async function applyView(
     'fill',
     'fill-opacity',
     selFeature && state.level === 'municipio'
-      ? ['case', ['==', ['get', 'codigo'], state.selectedMunicipality], 0.82, 0.22]
+      ? ['case', ['==', ['get', 'codigo'], state.selectedMunicipality], state.themeOpacity ?? 0.5, 0.16]
       : 0.88,
   );
 
@@ -607,6 +719,8 @@ async function applyView(
       sourceUrl: url,
       hasSourceData: Boolean(src),
       sampleIds: decorated.features.slice(0, 3).map((f) => f.properties?.codigo),
+      themeOpacity: state.themeOpacity ?? 0.5,
     };
+    reportBasemap(map);
   }
 }

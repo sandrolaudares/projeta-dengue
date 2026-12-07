@@ -287,5 +287,10 @@
       },
       "method": "Como estimamos por setor"
     }
+  },
+  "basemap": {
+    "opacity": "Opacidade das camadas",
+    "opacityHint": "Diminua para ver as ruas do OpenStreetMap por baixo.",
+    "attr": "Mapa de ruas: © colaboradores do OpenStreetMap"
   }
 }

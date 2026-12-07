@@ -70,6 +70,7 @@ export function ProjetaApp() {
   const [setorMetric, setSetorMetric] = useState<SetorMetric>('inc');
   const [setoresOn, setSetoresOn] = useState(true);
   const [legendOpen, setLegendOpen] = useState(true);
+  const [themeOpacity, setThemeOpacity] = useState(0.5);
   const [luDoc, setLuDoc] = useState<{ codigo: string; d: LuDoc | null } | null>(null);
   const [osmFc, setOsmFc] = useState<{ codigo: string; fc: GeoJSON.FeatureCollection } | null>(null);
   const [luLayer, setLuLayer] = useState<LuLayer>('none');
@@ -477,6 +478,7 @@ export function ProjetaApp() {
               setoresVisible={setoresOn}
               setorPopupHtml={setorPopupHtml}
               leftInset={legendOpen ? 288 + 16 : 0}
+              themeOpacity={themeOpacity}
               onFeatureClick={(info) => {
                 setMobilePanel(null);
                 if (info.level === 'municipio' && info.codigo) setMun(info.codigo);
@@ -498,6 +500,11 @@ export function ProjetaApp() {
                 {legendOpen ? t('ui.collapseLegend') : t('ui.expandLegend')}
               </button>
               {legendOpen && <div className="flex flex-col gap-2 overflow-y-auto min-h-0 pointer-events-auto">
+              {mun && (
+                <div className="bg-white rounded-lg shadow p-3 text-sm pointer-events-auto" data-testid="theme-opacity">
+                  <ThemeOpacitySlider t={t} value={themeOpacity} onChange={setThemeOpacity} />
+                </div>
+              )}
               {mun && (luLayer !== 'none' || osmCats.length > 0 || comOn) && (
                 <div className="bg-white rounded-lg shadow p-3 text-sm" data-testid="usosolo-legend-card">
                   <div className="flex items-center justify-between gap-2 mb-1">
@@ -688,6 +695,11 @@ export function ProjetaApp() {
             <p className="text-gray-600">{t(`legend.scale_${mapMetric}`)}</p>
           )}
           <p className="text-xs text-gray-500">{mapHorizon === '3m' ? t('legend.hint') : t('legend.hintScenario')}</p>
+          {mun && (
+            <div className="border-t pt-2" data-testid="mobile-theme-opacity">
+              <ThemeOpacitySlider t={t} value={themeOpacity} onChange={setThemeOpacity} mobile />
+            </div>
+          )}
           {mun && (<>
             <div className="border-t pt-2 space-y-2" data-testid="mobile-usosolo-legend">
               <span className="font-semibold">{en ? 'Land use and risk points' : 'Uso do solo e pontos de risco'}</span>
@@ -719,6 +731,30 @@ export function ProjetaApp() {
         </div>
       </BottomSheet>
     </div>
+  );
+}
+
+function ThemeOpacitySlider({ t, value, onChange, mobile }: { t: (k: string) => string; value: number; onChange: (v: number) => void; mobile?: boolean }) {
+  return (
+    <label className="block">
+      <span className="flex items-center justify-between gap-2 text-xs font-semibold">
+        <span>{t('basemap.opacity')}</span>
+        <span className="tabular-nums font-normal text-gray-600">{Math.round(value * 100)}%</span>
+      </span>
+      <input
+        type="range"
+        min={20}
+        max={85}
+        step={1}
+        value={Math.round(value * 100)}
+        onChange={(e) => onChange(Number(e.target.value) / 100)}
+        className={mobile ? 'w-full h-11' : 'w-full mt-1'}
+        aria-label={t('basemap.opacity')}
+        data-testid={mobile ? 'mobile-theme-opacity-slider' : 'theme-opacity-slider'}
+      />
+      <span className="block text-[11px] text-gray-500">{t('basemap.opacityHint')}</span>
+      <span className="block text-[10px] text-gray-500 mt-0.5">{t('basemap.attr')}</span>
+    </label>
   );
 }
 

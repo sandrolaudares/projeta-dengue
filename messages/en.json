@@ -287,5 +287,10 @@
       },
       "method": "How we estimate by tract"
     }
+  },
+  "basemap": {
+    "opacity": "Layer opacity",
+    "opacityHint": "Lower it to see the OpenStreetMap streets underneath.",
+    "attr": "Street map: © OpenStreetMap contributors"
   }
 }

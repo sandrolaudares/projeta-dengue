@@ -126,3 +126,19 @@ html, body {
 .maplibregl-popup {
   z-index: 20;
 }
+
+/* Street-map attribution: compact, out of the way of the mobile toolbar. */
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+  font-size: 10px;
+  background: rgba(255, 255, 255, 0.9);
+  margin: 8px;
+  max-width: min(60vw, 22rem);
+}
+
+@media (max-width: 767px) {
+  .maplibregl-ctrl-bottom-right {
+    bottom: calc(42vh + 0.5rem);
+    right: 0.5rem;
+    margin: 0;
+  }
+}
