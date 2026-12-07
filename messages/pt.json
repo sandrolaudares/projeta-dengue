@@ -67,7 +67,8 @@
     "censo": "Perfil Censo",
     "insumos": "Insumos",
     "how": "Como calculamos",
-    "setores": "Setores"
+    "setores": "Setores",
+    "usosolo": "Uso do solo"
   },
   "panorama": {
     "question": "Onde a dengue vai subir nos próximos meses?",
@@ -232,7 +233,13 @@
       "casos": "Casos estimados",
       "idx": "Índice de vulnerabilidade",
       "pop": "População (Censo 2022)",
-      "san": "Déficit de saneamento"
+      "san": "Déficit de saneamento",
+      "lu_p90": "% ocupado até 1990",
+      "lu_ano": "Época mediana da ocupação",
+      "lu_imp": "% superfície construída",
+      "lu_urb": "% área construída",
+      "lu_com": "% área comercial (OSM)",
+      "lu_osmkm": "Pontos de risco OSM/km²"
     },
     "idxLow": "menos vulnerável",
     "idxHigh": "mais vulnerável",

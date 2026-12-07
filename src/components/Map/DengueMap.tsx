@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import type { MapLevel, MapMetric, HorizonId, ScenarioId } from '@/lib/mapView';
+import { COMERCIAL_COLOR, OSM_CATS, OSM_COLORS } from '@/lib/usosolo';
 import {
   LEVEL_SOURCE,
   decorateFeatureCollection,
@@ -25,6 +26,13 @@ export type DengueMapProps = {
   setorFillColor?: unknown;
   setoresVisible?: boolean;
   setorPopupHtml?: (props: Record<string, unknown>) => string;
+  /** Land-use overlay image (WebP clipped to the municipality) or null. */
+  luImage?: { url: string; coords: [number, number][] } | null;
+  /** OpenStreetMap risk points and commercial areas of the selected municipality. */
+  osm?: GeoJSON.FeatureCollection | null;
+  osmCats?: string[];
+  comercialVisible?: boolean;
+  osmLabels?: Record<string, string>;
   /** Desktop: width (px) covered by the legend stack on the left, kept clear when zooming to a municipality. */
   leftInset?: number;
   onFeatureClick: (info: { level: MapLevel; codigo: string; nome: string; macro: string | null; regiao: string | null }) => void;
@@ -53,6 +61,8 @@ const CNES_GROUP_EXPR: any = [
   'urgencia', CNES_COLORS.upa,
   CNES_COLORS.other,
 ];
+
+const OSM_COLOR_EXPR: any = ['match', ['get', 'k'], ...OSM_CATS.flatMap((k) => [k, OSM_COLORS[k]]), '#6b7280'];
 
 export function esc(v: unknown): string {
   return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
@@ -86,6 +96,11 @@ export function DengueMap({
   setoresVisible = true,
   setorPopupHtml,
   leftInset = 0,
+  luImage = null,
+  osm = null,
+  osmCats = [],
+  comercialVisible = false,
+  osmLabels,
   onFeatureClick,
 }: DengueMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -131,6 +146,38 @@ export function DengueMap({
     }
   }, []);
   const mglRef = useRef<any>(null);
+  const luRef = useRef({ luImage, osm, osmCats, comercialVisible });
+  luRef.current = { luImage, osm, osmCats, comercialVisible };
+  const osmLabelsRef = useRef(osmLabels);
+  osmLabelsRef.current = osmLabels;
+  const luUrlRef = useRef<string | null>(null);
+
+  const syncLu = useCallback(() => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current || !map.getSource('lu-img')) return;
+    const { luImage: img, osm: fc, osmCats: cats, comercialVisible: com } = luRef.current;
+    if (img && luUrlRef.current !== img.url) {
+      map.getSource('lu-img').updateImage({ url: img.url, coordinates: img.coords });
+      luUrlRef.current = img.url;
+    }
+    map.setLayoutProperty('lu-img', 'visibility', img ? 'visible' : 'none');
+    map.getSource('osm').setData(fc || { type: 'FeatureCollection', features: [] });
+    map.setFilter('osm-pts', ['in', ['get', 'k'], ['literal', cats && cats.length ? cats : ['__none__']]]);
+    map.setLayoutProperty('osm-pts', 'visibility', cats && cats.length ? 'visible' : 'none');
+    map.setLayoutProperty('osm-com-fill', 'visibility', com ? 'visible' : 'none');
+    map.setLayoutProperty('osm-com-line', 'visibility', com ? 'visible' : 'none');
+    if (typeof window !== 'undefined') {
+      const feats = fc?.features || [];
+      window.__dengueMapState = {
+        ...(window.__dengueMapState || {}),
+        luImage: img ? img.url : null,
+        osmCount: feats.filter((f) => f.properties?.k !== 'comercial').length,
+        osmComercial: feats.filter((f) => f.properties?.k === 'comercial').length,
+        osmCats: cats || [],
+        comercialVisible: Boolean(com),
+      };
+    }
+  }, []);
 
   const syncCnes = useCallback(async () => {
     const map = mapRef.current;
@@ -217,8 +264,70 @@ export function DengueMap({
           layout: { visibility: 'none' },
           paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.2, 13, 0.8], 'line-opacity': 0.85 },
         });
-        map.on('click', 'setores-fill', (e: any) => {
+        map.addSource('lu-img', {
+          type: 'image',
+          url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+          coordinates: [[-44, -19], [-43.99, -19], [-43.99, -19.01], [-44, -19.01]],
+        });
+        map.addLayer({
+          id: 'lu-img',
+          type: 'raster',
+          source: 'lu-img',
+          layout: { visibility: 'none' },
+          paint: { 'raster-opacity': 0.88, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 },
+        }, 'setores-line');
+        map.addSource('osm', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({
+          id: 'osm-com-fill',
+          type: 'fill',
+          source: 'osm',
+          filter: ['==', ['get', 'k'], 'comercial'],
+          layout: { visibility: 'none' },
+          paint: { 'fill-color': COMERCIAL_COLOR, 'fill-opacity': 0.28 },
+        });
+        map.addLayer({
+          id: 'osm-com-line',
+          type: 'line',
+          source: 'osm',
+          filter: ['==', ['get', 'k'], 'comercial'],
+          layout: { visibility: 'none' },
+          paint: { 'line-color': COMERCIAL_COLOR, 'line-width': 1.4, 'line-dasharray': [2, 1] },
+        });
+        map.addLayer({
+          id: 'osm-pts',
+          type: 'circle',
+          source: 'osm',
+          filter: ['in', ['get', 'k'], ['literal', ['__none__']]],
+          layout: { visibility: 'none' },
+          paint: {
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 2.2, 12, 4, 15, 6],
+            'circle-color': OSM_COLOR_EXPR,
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 8, 0.4, 13, 1.2],
+            // Bus stops are dense in big cities: they fade in from zoom 11.5.
+            'circle-opacity': ['interpolate', ['linear'], ['zoom'], 11, ['case', ['==', ['get', 'k'], 'onibus'], 0, 1], 12.5, 1],
+            'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 11, ['case', ['==', ['get', 'k'], 'onibus'], 0, 1], 12.5, 1],
+          },
+        });
+        map.on('click', 'osm-pts', (e: any) => {
           if (map.queryRenderedFeatures(e.point, { layers: ['cnes-pts'] }).length > 0) return;
+          const f = e.features?.[0];
+          if (!f || !mglRef.current) return;
+          const p = f.properties || {};
+          const label = osmLabelsRef.current?.[p.k] ?? p.k;
+          const html = `<div style="font:13px/1.35 system-ui,sans-serif;max-width:240px" data-testid="osm-popup"><div style="font-weight:600;font-size:14px;padding-right:12px">${esc(label)}</div>`
+            + (p.n ? `<div style="margin-top:2px">${esc(p.n)}</div>` : '')
+            + `<div style="margin-top:4px;font-size:11px;color:#6b7280">© OpenStreetMap</div></div>`;
+          popupRef.current?.remove();
+          popupRef.current = new mglRef.current.Popup({ closeButton: true, maxWidth: '260px', offset: 8 })
+            .setLngLat(f.geometry.coordinates.slice())
+            .setHTML(html)
+            .addTo(map);
+        });
+        map.on('mouseenter', 'osm-pts', () => { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', 'osm-pts', () => { map.getCanvas().style.cursor = ''; });
+        map.on('click', 'setores-fill', (e: any) => {
+          if (map.queryRenderedFeatures(e.point, { layers: ['cnes-pts', 'osm-pts'] }).length > 0) return;
           const f = e.features?.[0];
           const build = setorPopupRef.current;
           if (!f || !build || !mglRef.current) return;
@@ -285,7 +394,7 @@ export function DengueMap({
         map.on('mouseenter', 'cnes-pts', () => { map.getCanvas().style.cursor = 'pointer'; });
         map.on('mouseleave', 'cnes-pts', () => { map.getCanvas().style.cursor = ''; });
         map.on('click', 'fill', (e: any) => {
-          if (map.queryRenderedFeatures(e.point, { layers: ['cnes-pts', 'setores-fill'] }).length > 0) return;
+          if (map.queryRenderedFeatures(e.point, { layers: ['cnes-pts', 'setores-fill', 'osm-pts'] }).length > 0) return;
           const p = e.features?.[0]?.properties;
           if (!p) return;
           onClickRef.current({
@@ -302,6 +411,7 @@ export function DengueMap({
         applyView(map, cacheRef, stateRef.current, lastFitKey, true);
         syncCnes();
         syncSetores();
+        syncLu();
       });
     })();
     return () => {
@@ -329,6 +439,10 @@ export function DengueMap({
   useEffect(() => {
     syncSetores();
   }, [setores, setorFillColor, setoresVisible, syncSetores]);
+
+  useEffect(() => {
+    syncLu();
+  }, [luImage, osm, osmCats, comercialVisible, syncLu]);
 
   useEffect(() => {
     syncCnes();

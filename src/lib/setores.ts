@@ -2,8 +2,11 @@ import type { HorizonId, ScenarioId } from '@/lib/mapView';
 import { HORIZON_YEARS, SCENARIO_FACTOR } from '@/lib/mapView';
 
 /** Tract (setor censitário) metrics shown on the map. */
-export type SetorMetric = 'inc' | 'casos' | 'idx' | 'pop' | 'san';
+export type SetorMetric = 'inc' | 'casos' | 'idx' | 'pop' | 'san' | 'lu_p90' | 'lu_ano' | 'lu_imp' | 'lu_urb' | 'lu_com' | 'lu_osmkm';
 export const SETOR_METRICS: SetorMetric[] = ['inc', 'casos', 'idx', 'pop', 'san'];
+/** Land-use tract metrics (Uso do solo tab): exploration only, they do not change the projection. */
+export const LU_SETOR_METRICS: SetorMetric[] = ['lu_p90', 'lu_ano', 'lu_imp', 'lu_urb', 'lu_com', 'lu_osmkm'];
+export const isLuMetric = (m: SetorMetric) => m.startsWith('lu_');
 
 /** Property key on the decorated feature for each metric. */
 export const SETOR_KEY: Record<SetorMetric, string> = {
@@ -12,6 +15,12 @@ export const SETOR_KEY: Record<SetorMetric, string> = {
   idx: 'idx',
   pop: 'pop',
   san: 'san',
+  lu_p90: 'lu_p90',
+  lu_ano: 'lu_ano',
+  lu_imp: 'lu_imp',
+  lu_urb: 'lu_urb',
+  lu_com: 'lu_com',
+  lu_osmkm: 'lu_osmkm',
 };
 
 export const SEQ_COLORS = ['#fef3c7', '#fdba74', '#f97316', '#c2410c', '#7c2d12'];
@@ -120,6 +129,11 @@ export function setorScale(fc: GeoJSON.FeatureCollection | null, metric: SetorMe
   const key = SETOR_KEY[metric];
   if (metric === 'idx') return { key, breaks: [-0.5, -0.15, 0.15, 0.5], colors: DIV_COLORS };
   if (metric === 'san') return { key, breaks: [0.02, 0.1, 0.25, 0.5], colors: SEQ_COLORS };
+  if (metric === 'lu_p90') return { key, breaks: [10, 30, 50, 75], colors: SEQ_COLORS };
+  if (metric === 'lu_imp') return { key, breaks: [5, 15, 30, 45], colors: SEQ_COLORS };
+  if (metric === 'lu_urb') return { key, breaks: [10, 40, 70, 90], colors: SEQ_COLORS };
+  if (metric === 'lu_com') return { key, breaks: [1, 10, 30, 60], colors: SEQ_COLORS };
+  if (metric === 'lu_ano') return { key, breaks: [1980, 1990, 2000, 2010], colors: [...SEQ_COLORS].reverse() };
   const vals = (fc?.features || [])
     .map((f) => f.properties as SetorProps)
     .filter((p) => p.pop > 0)
@@ -134,7 +148,7 @@ export function setorPaint(scale: SetorScale): unknown {
   breaks.forEach((b, i) => step.push(b, colors[i + 1]));
   return [
     'case',
-    ['any', ['==', ['get', key], null], ['<=', ['get', 'pop'], 0]], NO_DATA_COLOR,
+    key.startsWith('lu_') ? ['==', ['get', key], null] : ['any', ['==', ['get', key], null], ['<=', ['get', 'pop'], 0]], NO_DATA_COLOR,
     breaks.length ? step : colors[0],
   ];
 }

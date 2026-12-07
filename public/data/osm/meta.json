@@ -1,0 +1,31 @@
+{
+ "gerado_em": "2026-12-07",
+ "fonte": "OpenStreetMap (© colaboradores do OpenStreetMap, ODbL), extrato Geofabrik Sudeste",
+ "extrato": "sudeste-261206.osm.pbf (https://download.geofabrik.de/south-america/brazil/sudeste/)",
+ "data_extrato": "2026-12-06",
+ "categorias": {
+  "onibus": "highway=bus_stop, amenity=bus_station, public_transport=platform+bus=yes",
+  "borracharia": "shop=tyres ou nome com 'borracharia'",
+  "sucata": "industrial=scrap_yard, shop=scrap, amenity=recycling (centre) ou comércio com nome de ferro-velho/sucata/desmanche/reciclagem",
+  "cemiterio": "landuse=cemetery, amenity=grave_yard",
+  "baldio": "landuse=brownfield/greenfield/vacant",
+  "obra": "landuse=construction, building=construction",
+  "posto": "amenity=fuel",
+  "lavajato": "amenity=car_wash",
+  "comercial": "landuse=commercial/retail (polígonos)"
+ },
+ "total": {
+  "onibus": 16267,
+  "posto": 2985,
+  "cemiterio": 1807,
+  "comercial": 1568,
+  "baldio": 543,
+  "obra": 345,
+  "borracharia": 211,
+  "lavajato": 202,
+  "sucata": 76
+ },
+ "municipios_com_dados": 834,
+ "tamanho_mb": 3.0,
+ "usosolo_atualizados": 853
+}

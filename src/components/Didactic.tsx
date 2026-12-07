@@ -127,8 +127,48 @@ export function Didactic() {
         <p className="text-xs text-gray-600 mt-2">{en ? 'Sources' : 'Fontes'}: IBGE — {en ? '2022 census tract boundaries (MG_setores_CD2022.gpkg) and Agregados por Setores Censitários (basic, demography, household characteristics part 2, income of the household head).' : 'malha de setores censitários 2022 (MG_setores_CD2022.gpkg) e Agregados por Setores Censitários (básico, demografia, características do domicílio parte 2, renda do responsável).'}</p>
       </section>
 
+      <section className="card scroll-mt-4" id="usosolo" data-testid="method-usosolo">
+        <h2 className="text-xl font-semibold">9. {en ? 'Land use, age of occupation and OpenStreetMap risk points' : 'Uso do solo, idade da ocupação e pontos de risco do OpenStreetMap'}</h2>
+        <p className="text-sm mt-2">{en
+          ? 'When you open a municipality, the “Land use” tab shows layers clipped to its boundary and summaries per municipality and per 2022 census tract. They are for exploration and for field planning: they do not enter the projection model, and they do not change the tract weights of section 8.'
+          : 'Ao abrir um município, a aba “Uso do solo” mostra camadas recortadas no limite dele e resumos por município e por setor censitário de 2022. Servem para explorar e planejar o campo: não entram no modelo de projeção e não mudam os pesos dos setores da seção 8.'}</p>
+        <ol className="list-decimal ml-5 text-sm space-y-1 mt-2">
+          <li>{en
+            ? 'Land cover: ESA WorldCover 2021 v200 (10 m). Classes grouped into built-up (50), trees and mangrove (10, 95), grassland/pasture/shrubs (20, 30, 100), cropland (40), water and wetlands (80, 90) and bare soil (60, 70). Pasture is not separated from natural grassland in this product. The share of each group is counted pixel by pixel inside each tract (grid of 10 m, or coarser in very large municipalities; the panel shows the grid size).'
+            : 'Cobertura do solo: ESA WorldCover 2021 v200 (10 m). Classes agrupadas em área construída (50), árvores e mangue (10, 95), campo/pastagem/arbustos (20, 30, 100), lavoura (40), água e áreas úmidas (80, 90) e solo exposto (60, 70). Este produto não separa pastagem de campo natural. A parte de cada grupo é contada pixel a pixel dentro de cada setor (grade de 10 m, ou mais grossa em municípios muito grandes; o painel mostra o tamanho da grade).'}</li>
+          <li>{en
+            ? 'Built-up (impervious) surface: mean share of built-up area in 2020 from JRC GHSL GHS-BUILT-S R2023A (100 m cells), used as a proxy for imperviousness.'
+            : 'Superfície construída (impermeável): fração média de área construída em 2020 do JRC GHSL GHS-BUILT-S R2023A (células de 100 m), usada como aproximação da impermeabilização.'}</li>
+          <li>{en
+            ? 'Age of occupation: for each GHSL cell, the first epoch (1975, 1980 … 2020) in which at least 20% of the cell was built. Per tract we show the median epoch of the cells built today and the share of today’s built area that was already built by 1990, a proxy for old buildings.'
+            : 'Idade da ocupação: para cada célula GHSL, a primeira época (1975, 1980 … 2020) em que pelo menos 20% da célula estava construída. Por setor mostramos a época mediana das células ocupadas hoje e a parte da área ocupada hoje que já estava ocupada em 1990, uma aproximação de construções antigas.'}</li>
+          <li>{en
+            ? 'OpenStreetMap risk points (Geofabrik Sudeste extract of 6 Dec 2026): bus stops, tyre shops, scrap yards and recycling centres, cemeteries, vacant lots, construction sites, fuel stations and car washes, plus commercial/retail areas (landuse=commercial/retail). Counts per tract and per municipality; share of each tract inside commercial areas.'
+            : 'Pontos de risco do OpenStreetMap (extrato Geofabrik Sudeste de 06/12/2026): pontos de ônibus, borracharias, ferros-velhos e reciclagem, cemitérios, terrenos baldios, obras, postos de combustível e lava-jatos, além de áreas comerciais/varejo (landuse=commercial/retail). Contagens por setor e por município; parte de cada setor dentro de áreas comerciais.'}</li>
+        </ol>
+        <p className="text-sm mt-2 bg-amber-50 border-l-4 border-amber-500 rounded p-2">{en
+          ? 'Hypothesis, not a result: central commercial areas and areas of old occupation tend to concentrate cases (old buildings, gutters, water tanks, closed properties). This comes from the literature and from field experience; we do not measure it with our data, because public SINAN data have no neighbourhood or address.'
+          : 'Hipótese, não resultado: áreas comerciais centrais e de ocupação antiga tendem a concentrar casos (construções antigas, calhas, caixas d’água, imóveis fechados). Isso vem da literatura e da experiência de campo; não medimos com os nossos dados, porque o SINAN público não tem bairro nem endereço.'}</p>
+        <h3 className="font-semibold mt-3">{en ? 'Limitations' : 'Limitações'}</h3>
+        <ul className="list-disc ml-5 text-sm space-y-1 mt-1">
+          <li>{en
+            ? 'MapBiomas: the plan was MapBiomas Collection 11 (1985–2025). Its GeoTIFFs and municipal tables were not openly downloadable on 7 Dec 2026 (they need Google Earth Engine or a platform account), so we used ESA WorldCover and GHSL, which are open. The layers can be swapped for MapBiomas when that access is available.'
+            : 'MapBiomas: o plano era a Coleção 11 do MapBiomas (1985–2025). Em 07/12/2026 os GeoTIFFs e as tabelas por município não estavam abertos para download direto (exigem Google Earth Engine ou conta na plataforma), então usamos o ESA WorldCover e o GHSL, que são abertos. As camadas podem ser trocadas pelo MapBiomas quando houver esse acesso.'}</li>
+          <li>{en
+            ? 'GHSL cells are 100 m: small tracts inherit the value of the cells around them, and “age” is the age of the built-up area, not of each building.'
+            : 'As células do GHSL têm 100 m: setores pequenos herdam o valor das células em volta, e a “idade” é a da área construída, não de cada edifício.'}</li>
+          <li>{en
+            ? 'OpenStreetMap is collaborative and uneven: many small towns have few or no mapped points. Zero points means “not mapped”, not “none exists”.'
+            : 'O OpenStreetMap é colaborativo e desigual: muitas cidades pequenas têm poucos ou nenhum ponto mapeado. Zero pontos quer dizer “não mapeado”, não “não existe”.'}</li>
+          <li>{en
+            ? 'How municipalities collect data: cases come from SINAN notifications by health units (municipality of residence in public data); breeding sites come from LIRAa/LIA larval surveys and routine visits by endemic-disease agents (ACE), which are kept by the municipal health departments and are not public by tract. Linking these local data to the layers here would allow testing the hypothesis above.'
+            : 'Como os municípios coletam os dados: os casos vêm das notificações ao SINAN feitas pelas unidades de saúde (nos dados públicos, só o município de residência); os focos vêm do LIRAa/LIA e das visitas de rotina dos agentes de combate às endemias (ACE), que ficam com as secretarias municipais e não são públicos por setor. Cruzar esses dados locais com as camadas daqui permitiria testar a hipótese acima.'}</li>
+        </ul>
+        <p className="text-xs text-gray-600 mt-2">{en ? 'Sources' : 'Fontes'}: ESA WorldCover 2021 v200 (CC BY 4.0) · JRC GHSL GHS-BUILT-S R2023A (CC BY 4.0) · © {en ? 'OpenStreetMap contributors' : 'colaboradores do OpenStreetMap'} (ODbL), Geofabrik · IBGE {en ? '2022 census tracts and 2024 municipal boundaries' : 'setores censitários 2022 e malha municipal 2024'}.</p>
+      </section>
+
       <section className="card">
-        <h2 className="text-xl font-semibold">9. {en ? 'How close we were in the past' : 'Quão perto chegamos no passado'}</h2>
+        <h2 className="text-xl font-semibold">10. {en ? 'How close we were in the past' : 'Quão perto chegamos no passado'}</h2>
         <p className="text-sm mt-2">{en
           ? 'We hid the seasons 2022/23, 2023/24 and 2024/25, trained only on earlier months, and scored the guesses. WIS punishes both a wrong center and a band that is too narrow or too wide. Skill above zero means better than “same month last year”. The numbers on the Methods tab are those scores, not a slogan.'
           : 'Escondemos as temporadas 2022/23, 2023/24 e 2024/25, treinamos só com os meses anteriores e pontuamos o chute. O WIS pune tanto o centro errado quanto uma faixa estreita ou larga demais. Habilidade acima de zero significa melhor do que “o mesmo mês do ano passado”. Os números na aba Metodologia são essas notas, não um slogan.'}</p>
@@ -136,7 +176,7 @@ export function Didactic() {
       </section>
 
       <section className="card">
-        <h2 className="text-xl font-semibold">10. {en ? 'Limits and care' : 'Limitações e cuidados'}</h2>
+        <h2 className="text-xl font-semibold">11. {en ? 'Limits and care' : 'Limitações e cuidados'}</h2>
         <ul className="list-disc ml-5 text-sm space-y-1 mt-2">
           <li>{en ? 'A municipality with almost no dengue is flagged as low confidence.' : 'Município com quase nenhuma dengue recebe o aviso de baixa confiança.'}</li>
           <li>{en ? 'MODIS NDVI is a zonal mean (500 m overview) for 2015–2026, except August–October 2025, when the catalog had no scene. Forest is MapBiomas collection 11 secondary vegetation and annual deforestation, not the full forest class. Elevation is a 9-point Copernicus DEM sample, not a polygon zonal statistic.' : 'O NDVI MODIS é a média zonal (overview de 500 m) de 2015 a 2026, exceto agosto–outubro de 2025, quando o catálogo não tinha cena. Floresta aqui é vegetação secundária e desmatamento anual do MapBiomas coleção 11, não a classe de floresta inteira. A elevação é uma amostra de 9 pontos do Copernicus DEM, não a estatística zonal do polígono.'}</li>
@@ -146,7 +186,7 @@ export function Didactic() {
       </section>
 
       <section className="card">
-        <h2 className="text-xl font-semibold">11. {en ? 'Glossary and references' : 'Glossário e referências'}</h2>
+        <h2 className="text-xl font-semibold">12. {en ? 'Glossary and references' : 'Glossário e referências'}</h2>
         <ul className="list-disc ml-5 text-sm space-y-1 mt-2">
           <li><strong>SINAN</strong> — {en ? 'national notifiable-disease system.' : 'sistema nacional de agravos de notificação.'}</li>
           <li><strong>SIH/SUS</strong> — {en ? 'hospital information system. AIH is the admission record.' : 'sistema de informações hospitalares. AIH é a guia da internação.'}</li>

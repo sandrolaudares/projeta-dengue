@@ -67,7 +67,8 @@
     "censo": "Census profile",
     "insumos": "Supplies",
     "how": "How we calculate",
-    "setores": "Tracts"
+    "setores": "Tracts",
+    "usosolo": "Land use"
   },
   "panorama": {
     "question": "Where will dengue rise in the coming months?",
@@ -232,7 +233,13 @@
       "casos": "Estimated cases",
       "idx": "Vulnerability index",
       "pop": "Population (2022 Census)",
-      "san": "Sanitation deficit"
+      "san": "Sanitation deficit",
+      "lu_p90": "% built by 1990",
+      "lu_ano": "Median epoch of occupation",
+      "lu_imp": "% built-up surface",
+      "lu_urb": "% built-up",
+      "lu_com": "% commercial area (OSM)",
+      "lu_osmkm": "OSM risk points/km²"
     },
     "idxLow": "less vulnerable",
     "idxHigh": "more vulnerable",

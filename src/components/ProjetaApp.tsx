@@ -7,7 +7,9 @@ import {
   Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid,
 } from 'recharts';
 import { DengueMap, CNES_COLORS, esc } from '@/components/Map/DengueMap';
-import { SETOR_METRICS, NO_DATA_COLOR, decorateSetores, municipalTotal, setorPaint, setorScale, topSetores } from '@/lib/setores';
+import { setorLuMap, mergeSetoresLu, type LuDoc, type LuLayer } from '@/lib/usosolo';
+import { UsoSoloPanel, LuLegend, LuControls, osmLabels, LU_METRIC_LABEL } from '@/components/UsoSolo';
+import { SETOR_METRICS, LU_SETOR_METRICS, NO_DATA_COLOR, decorateSetores, municipalTotal, setorPaint, setorScale, topSetores } from '@/lib/setores';
 import type { SetorMetric, SetorScale, SetorProps, MunTotal } from '@/lib/setores';
 import type { CnesLabels } from '@/components/Map/DengueMap';
 import { BottomSheet, MapIconButton } from '@/components/mobile/BottomSheet';
@@ -68,6 +70,12 @@ export function ProjetaApp() {
   const [setorMetric, setSetorMetric] = useState<SetorMetric>('inc');
   const [setoresOn, setSetoresOn] = useState(true);
   const [legendOpen, setLegendOpen] = useState(true);
+  const [luDoc, setLuDoc] = useState<{ codigo: string; d: LuDoc | null } | null>(null);
+  const [osmFc, setOsmFc] = useState<{ codigo: string; fc: GeoJSON.FeatureCollection } | null>(null);
+  const [luLayer, setLuLayer] = useState<LuLayer>('none');
+  const [osmCats, setOsmCats] = useState<string[]>([]);
+  const [comOn, setComOn] = useState(false);
+  const luTouched = useRef(false);
   const [cmpDetail, setCmpDetail] = useState<Serie | null>(null);
   const [qMin, setQMin] = useState('');
   const [qMax, setQMax] = useState('');
@@ -85,6 +93,32 @@ export function ProjetaApp() {
       .catch(() => { if (live) setSetoresRaw({ codigo: mun, fc: { type: 'FeatureCollection', features: [] } }); });
     return () => { live = false; };
   }, [mun]);
+  const luWanted = Boolean(mun) && (sub === 'usosolo' || luLayer !== 'none' || osmCats.length > 0 || comOn);
+  useEffect(() => {
+    if (!mun || !luWanted) return undefined;
+    let live = true;
+    if (!luDoc || luDoc.codigo !== mun) {
+      fetch(`/data/usosolo/${mun}.json`).then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (live) setLuDoc({ codigo: mun, d }); })
+        .catch(() => { if (live) setLuDoc({ codigo: mun, d: null }); });
+    }
+    if (!osmFc || osmFc.codigo !== mun) {
+      fetch(`/data/osm/${mun}.json`).then((r) => (r.ok ? r.json() : { type: 'FeatureCollection', features: [] }))
+        .then((fc) => { if (live) setOsmFc({ codigo: mun, fc }); })
+        .catch(() => { if (live) setOsmFc({ codigo: mun, fc: { type: 'FeatureCollection', features: [] } }); });
+    }
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mun, luWanted]);
+  useEffect(() => {
+    // First time the Uso do solo tab opens: show the land-cover layer, the risk points and commercial areas.
+    if (sub !== 'usosolo' || luTouched.current) return;
+    luTouched.current = true;
+    setLuLayer('cob');
+    setOsmCats(['onibus', 'borracharia', 'sucata', 'cemiterio', 'baldio', 'obra']);
+    setComOn(true);
+    setSetorMetric('lu_p90');
+  }, [sub]);
   useEffect(() => {
     fetch('/data/cnes/meta.json').then((r) => (r.ok ? r.json() : null)).then(setCnesMeta).catch(() => setCnesMeta(null));
   }, []);
@@ -134,7 +168,14 @@ export function ProjetaApp() {
     () => (setoresRaw && setoresRaw.codigo === mun ? decorateSetores(setoresRaw.fc, munTotal) : null),
     [setoresRaw, mun, munTotal],
   );
-  const setorScaleNow = useMemo(() => setorScale(setoresFc, setorMetric), [setoresFc, setorMetric]);
+  const luCur = luDoc && luDoc.codigo === mun ? luDoc.d : null;
+  const luMap = useMemo(() => setorLuMap(luCur), [luCur]);
+  const setoresFcLu = useMemo(() => mergeSetoresLu(setoresFc, luMap), [setoresFc, luMap]);
+  const osmCur = osmFc && osmFc.codigo === mun ? osmFc.fc : null;
+  const luImage = luCur && luLayer !== 'none' ? { url: `/data/usosolo/${mun}_${luLayer}.webp`, coords: luCur.img.coords } : null;
+  const en = locale === 'en';
+  const osmLbl = useMemo(() => osmLabels(locale === 'en'), [locale]);
+  const setorScaleNow = useMemo(() => setorScale(setoresFcLu, setorMetric), [setoresFcLu, setorMetric]);
   const setorFill = useMemo(() => setorPaint(setorScaleNow), [setorScaleNow]);
   const setoresTop = useMemo(() => topSetores(setoresFc), [setoresFc]);
   const fmt0 = useMemo(() => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: 0 }), [locale]);
@@ -158,6 +199,16 @@ export function ProjetaApp() {
       + row(t('setores.popup.renda'), q.renda != null ? `R$ ${fmt0.format(q.renda)}` : null)
       + row(t('setores.popup.dens'), q.dens != null ? `${fmt0.format(q.dens)} ${t('setores.popup.densUnit')}` : null)
       + row(t('setores.popup.kids'), q.kids != null ? fmtPct(q.kids) : null)
+      + ((p as any).lu_imp != null
+        ? `<div style="margin-top:6px;padding:4px 6px;background:#f5f3ff;border-radius:6px">`
+          + `<div style="font-weight:600;font-size:12px">${esc(en ? 'Land use' : 'Uso do solo')}</div>`
+          + row(en ? 'Built-up surface' : 'Superfície construída', `${fmt.format((p as any).lu_imp)}%`)
+          + row(en ? 'Median epoch of occupation' : 'Época mediana da ocupação', (p as any).lu_ano != null ? String((p as any).lu_ano) : null)
+          + row(en ? 'Built by 1990' : 'Ocupado até 1990', (p as any).lu_p90 != null ? `${fmt.format((p as any).lu_p90)}%` : null)
+          + row(en ? 'Commercial/retail area' : 'Área comercial/varejo', (p as any).lu_com ? `${fmt.format((p as any).lu_com)}%` : null)
+          + row(en ? 'OSM risk points' : 'Pontos de risco OSM', (p as any).lu_osm ? String((p as any).lu_osm) : null)
+          + `</div>`
+        : '')
       + `<div style="margin-top:6px;font-size:11px;color:#9a3412">${esc(t('setores.estimate'))}</div></div>`;
   };
   const cnesCountText = !mun ? '' : cnesInfo && cnesInfo.codigo === mun
@@ -416,8 +467,13 @@ export function ProjetaApp() {
               cnesVisible={cnesOn}
               cnesLabels={cnesLabels}
               onCnesLoaded={setCnesInfo}
-              setores={setoresFc}
+              setores={setoresFcLu}
               setorFillColor={setorFill}
+              luImage={luImage}
+              osm={osmCur}
+              osmCats={osmCats}
+              comercialVisible={comOn}
+              osmLabels={osmLbl}
               setoresVisible={setoresOn}
               setorPopupHtml={setorPopupHtml}
               leftInset={legendOpen ? 288 + 16 : 0}
@@ -442,9 +498,18 @@ export function ProjetaApp() {
                 {legendOpen ? t('ui.collapseLegend') : t('ui.expandLegend')}
               </button>
               {legendOpen && <div className="flex flex-col gap-2 overflow-y-auto min-h-0 pointer-events-auto">
+              {mun && (luLayer !== 'none' || osmCats.length > 0 || comOn) && (
+                <div className="bg-white rounded-lg shadow p-3 text-sm" data-testid="usosolo-legend-card">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="font-semibold">{en ? 'Land use' : 'Uso do solo'}</span>
+                    <button type="button" className="text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-50" onClick={() => setSub('usosolo')} data-testid="usosolo-open">{en ? 'options' : 'opções'}</button>
+                  </div>
+                  <LuLegend en={en} layer={luLayer} osmCats={osmCats} comercial={comOn} />
+                </div>
+              )}
               {mun && (
                 <div className="bg-white rounded-lg shadow p-3 text-sm" data-testid="setores-legend">
-                  <SetoresLegend t={t} fmt={fmt} metric={setorMetric} setMetric={setSetorMetric} scale={setorScaleNow} on={setoresOn} setOn={setSetoresOn} loading={!setoresFc} count={setoresFc?.features.length ?? 0} />
+                  <SetoresLegend t={t} fmt={fmt} metric={setorMetric} setMetric={setSetorMetric} scale={setorScaleNow} on={setoresOn} setOn={setSetoresOn} loading={!setoresFcLu} count={setoresFcLu?.features.length ?? 0} en={en} />
                 </div>
               )}
               {mun && (
@@ -480,13 +545,14 @@ export function ProjetaApp() {
               style={{ bottom: 'calc(42vh + 0.5rem)' }}
               data-testid="mobile-cnes-legend"
             >
-              {setoresOn && setoresFc && setoresFc.features.length > 0 && (
+              {luLayer === 'none' && setoresOn && setoresFc && setoresFc.features.length > 0 && (
                 <button type="button" className="block w-full text-left mb-1" onClick={() => togglePanel('legend')} data-testid="mobile-setores-chip">
                   <span className="font-medium">{t(`setores.m.${setorMetric}`)}</span>
                   <SetorRamp scale={setorScaleNow} fmt={fmt} metric={setorMetric} compact />
                 </button>
               )}
-              <CnesKey t={t} compact />
+              {luLayer !== 'none' && <button type="button" className="block w-full text-left mb-1" onClick={() => togglePanel('legend')} data-testid="mobile-usosolo-chip"><LuLegend en={en} layer={luLayer} osmCats={[]} comercial={false} compact /></button>}
+              {luLayer === 'none' && <CnesKey t={t} compact />}
               <p className="text-gray-600 mt-0.5">{cnesCountText}</p>
             </div>
           )}
@@ -560,7 +626,8 @@ export function ProjetaApp() {
               doses={doses} kits={kits} hosp={hosp} priceDose={priceDose} setPriceDose={setPriceDose}
               priceKit={priceKit} setPriceKit={setPriceKit} cover={cover} setCover={setCover} assumptions={assumptions}
               locale={locale}
-              setores={setoresFc} setoresTop={setoresTop} munTotal={munTotal} setorMetric={setorMetric} setSetorMetric={setSetorMetric}
+              setores={setoresFcLu} setoresTop={setoresTop} munTotal={munTotal} setorMetric={setorMetric} setSetorMetric={setSetorMetric}
+              lu={{ doc: luCur, loading: !luDoc || luDoc.codigo !== mun, map: luMap, layer: luLayer, setLayer: setLuLayer, osmCats, setOsmCats, comOn, setComOn }}
             />
           )}
           {active === 'comparar' && (
@@ -621,11 +688,16 @@ export function ProjetaApp() {
             <p className="text-gray-600">{t(`legend.scale_${mapMetric}`)}</p>
           )}
           <p className="text-xs text-gray-500">{mapHorizon === '3m' ? t('legend.hint') : t('legend.hintScenario')}</p>
-          {mun && (
-            <div className="border-t pt-2 space-y-1" data-testid="mobile-setores-legend">
-              <SetoresLegend t={t} fmt={fmt} metric={setorMetric} setMetric={setSetorMetric} scale={setorScaleNow} on={setoresOn} setOn={setSetoresOn} loading={!setoresFc} count={setoresFc?.features.length ?? 0} mobile />
+          {mun && (<>
+            <div className="border-t pt-2 space-y-2" data-testid="mobile-usosolo-legend">
+              <span className="font-semibold">{en ? 'Land use and risk points' : 'Uso do solo e pontos de risco'}</span>
+              <LuControls en={en} layer={luLayer} setLayer={(l) => { luTouched.current = true; setLuLayer(l); }} osmCats={osmCats} setOsmCats={setOsmCats} comercial={comOn} setComercial={setComOn} mobile />
+              <LuLegend en={en} layer={luLayer} osmCats={osmCats} comercial={comOn} />
             </div>
-          )}
+            <div className="border-t pt-2 space-y-1" data-testid="mobile-setores-legend">
+              <SetoresLegend t={t} fmt={fmt} metric={setorMetric} setMetric={setSetorMetric} scale={setorScaleNow} on={setoresOn} setOn={setSetoresOn} loading={!setoresFcLu} count={setoresFcLu?.features.length ?? 0} en={en} mobile />
+            </div>
+          </>)}
           <div className="border-t pt-2 space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold">{t('cnes.title')}</span>
@@ -651,7 +723,9 @@ export function ProjetaApp() {
 }
 
 function SetorRamp({ scale, fmt, metric, compact }: { scale: SetorScale; fmt: Intl.NumberFormat; metric: SetorMetric; compact?: boolean }) {
-  const f = (v: number) => (metric === 'san' ? `${Math.round(v * 100)}%` : fmt.format(v));
+  const f = (v: number) => (metric === 'san' ? `${Math.round(v * 100)}%`
+    : metric === 'lu_ano' ? String(Math.round(v))
+      : (metric === 'lu_p90' || metric === 'lu_imp' || metric === 'lu_urb' || metric === 'lu_com') ? `${fmt.format(v)}%` : fmt.format(v));
   return (
     <div className={compact ? 'mt-0.5' : 'mt-1'} data-testid="setor-ramp">
       <div className="flex h-2.5 rounded overflow-hidden border border-gray-200">
@@ -664,9 +738,9 @@ function SetorRamp({ scale, fmt, metric, compact }: { scale: SetorScale; fmt: In
   );
 }
 
-function SetoresLegend({ t, fmt, metric, setMetric, scale, on, setOn, loading, count, mobile }: {
+function SetoresLegend({ t, fmt, metric, setMetric, scale, on, setOn, loading, count, mobile, en }: {
   t: any; fmt: Intl.NumberFormat; metric: SetorMetric; setMetric: (m: SetorMetric) => void; scale: SetorScale;
-  on: boolean; setOn: (f: (v: boolean) => boolean) => void; loading: boolean; count: number; mobile?: boolean;
+  on: boolean; setOn: (f: (v: boolean) => boolean) => void; loading: boolean; count: number; mobile?: boolean; en?: boolean;
 }) {
   return (
     <div className="space-y-1">
@@ -679,6 +753,9 @@ function SetoresLegend({ t, fmt, metric, setMetric, scale, on, setOn, loading, c
       <label className="block text-xs text-gray-600">{t('setores.metric')}
         <select className={`input mt-0.5 ${mobile ? '' : 'py-1 text-sm'}`} value={metric} onChange={(e) => setMetric(e.target.value as SetorMetric)} data-testid={mobile ? 'mobile-setor-metric' : 'setor-metric'}>
           {SETOR_METRICS.map((m) => <option key={m} value={m}>{t(`setores.m.${m}`)}</option>)}
+          <optgroup label={en ? 'Land use (exploration)' : 'Uso do solo (exploração)'}>
+            {LU_SETOR_METRICS.map((m) => <option key={m} value={m}>{en ? LU_METRIC_LABEL[m].en : LU_METRIC_LABEL[m].pt}</option>)}
+          </optgroup>
         </select>
       </label>
       {loading ? <p className="text-xs text-gray-500">{t('setores.loading')}</p> : count === 0 ? <p className="text-xs text-gray-500">{t('setores.none')}</p> : (
@@ -759,7 +836,7 @@ function CnesKey({ t, compact }: { t: (k: string) => string; compact?: boolean }
 }
 
 function MunPanel(props: any) {
-  const { detail, t, fmt, sub, setSub, onClose, horizon, sens, doses, kits, hosp, priceDose, setPriceDose, priceKit, setPriceKit, cover, setCover, esgotoExtra, setEsgotoExtra, assumptions, locale, setores, setoresTop, munTotal, setorMetric, setSetorMetric } = props;
+  const { detail, t, fmt, sub, setSub, onClose, horizon, sens, doses, kits, hosp, priceDose, setPriceDose, priceKit, setPriceKit, cover, setCover, esgotoExtra, setEsgotoExtra, assumptions, locale, setores, setoresTop, munTotal, setorMetric, setSetorMetric, lu } = props;
   if (!detail) return <aside className="absolute right-0 top-0 h-full w-full md:w-96 bg-white shadow-xl p-4 max-md:top-auto max-md:max-h-[85vh] max-md:rounded-t-2xl">…</aside>;
   const projCases = detail.projecao.reduce((s: number, p: any) => s + p.p50, 0) * (1 + sens);
   const years = horizon === '6m' ? 0.5 : horizon === '1a' ? 1 : horizon === '2a' ? 2 : horizon === '3a' ? 3 : null;
@@ -779,8 +856,8 @@ function MunPanel(props: any) {
           <button onClick={onClose} aria-label={t('panel.close')} className="px-2">×</button>
         </div>
         <div className="flex gap-1 mt-2 overflow-x-auto text-sm">
-          {['resumo', 'setores', 'serie', 'internacoes', 'censo', 'insumos'].map((id) => (
-            <button key={id} onClick={() => setSub(id)} data-testid={`panel-tab-${id}`} className={`px-2 py-1 rounded ${sub === id ? 'bg-primary-100 text-primary-800' : ''}`}>{t(`panel.${id}`)}</button>
+          {['resumo', 'setores', 'usosolo', 'serie', 'internacoes', 'censo', 'insumos'].map((id) => (
+            <button key={id} onClick={() => setSub(id)} data-testid={`panel-tab-${id}`} className={`px-2 py-1 rounded whitespace-nowrap ${sub === id ? 'bg-primary-100 text-primary-800' : ''}`}>{t(`panel.${id}`)}</button>
           ))}
         </div>
         <a href={`${locale === 'en' ? '/en' : '/pt'}/relatorio?municipio=${detail.codigo}`} className="text-xs text-primary-700 underline">{locale === 'en' ? 'PDF report' : 'Relatório PDF'}</a>
@@ -840,6 +917,13 @@ function MunPanel(props: any) {
         )}
         {sub === 'setores' && (
           <SetoresPanel t={t} fmt={fmt} locale={locale} setores={setores} top={setoresTop} total={munTotal} metric={setorMetric} setMetric={setSetorMetric} />
+        )}
+        {sub === 'usosolo' && (
+          <UsoSoloPanel
+            en={locale === 'en'} fmt={fmt} locale={locale} doc={lu.doc} loading={lu.loading} setoresLu={lu.map} setores={setores}
+            layer={lu.layer} setLayer={lu.setLayer} osmCats={lu.osmCats} setOsmCats={lu.setOsmCats} comercial={lu.comOn} setComercial={lu.setComOn}
+            metric={setorMetric} setMetric={setSetorMetric}
+          />
         )}
         {sub === 'insumos' && (
           <div className="space-y-2">
