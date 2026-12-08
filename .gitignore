@@ -66,3 +66,6 @@ etl/models/**
 catboost_info/
 artifacts/
 lightning_logs/
+
+# CesiumJS estático (copiado por scripts/copy-cesium.mjs)
+/public/cesium/

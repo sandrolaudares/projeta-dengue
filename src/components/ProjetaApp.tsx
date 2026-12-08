@@ -302,6 +302,7 @@ export function ProjetaApp() {
             <p className="hidden md:block text-primary-100 text-sm">{t('app.subtitle')}</p>
           </div>
           <div className="hidden md:flex items-center gap-2">
+            <a href={locale === 'en' ? '/en/3d' : '/pt/3d'} className="px-2 py-1 rounded bg-amber-400 text-primary-900 text-sm font-bold shadow-sm hover:bg-amber-300" data-testid="nav-3d">{t('nav3d')}</a>
             <a href={locale === 'en' ? '/en/about' : '/pt/sobre'} className="text-sm underline underline-offset-2">{t('about.nav')}</a>
             <a href={locale === 'en' ? '/en/como-calculamos' : '/pt/como-calculamos'} className="text-sm underline underline-offset-2">{t('panel.how')}</a>
             <a href={locale === 'pt' ? '/en' : '/'} className="px-2 py-1 rounded bg-white/15 font-semibold" hrefLang={other}>
@@ -678,6 +679,7 @@ export function ProjetaApp() {
               </button>
             ))}
           </div>
+          <a href={locale === 'en' ? '/en/3d' : '/pt/3d'} className="flex items-center min-h-11 text-primary-700 font-semibold underline underline-offset-2" data-testid="mobile-nav-3d">{t('nav3d')}</a>
           <a href={locale === 'en' ? '/en/about' : '/pt/sobre'} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('about.nav')}</a>
           <a href={locale === 'en' ? '/en/como-calculamos' : '/pt/como-calculamos'} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('panel.how')}</a>
           <a href={locale === 'pt' ? '/en' : '/'} className="flex items-center justify-center min-h-11 rounded-lg bg-gray-100 font-semibold" hrefLang={other}>{other.toUpperCase()}</a>
@@ -726,6 +728,7 @@ export function ProjetaApp() {
           <p className="text-base font-semibold">{t('app.title')}</p>
           <p>{t('about.lead')}</p>
           <p className="text-gray-600">{t('app.funding')}</p>
+          <a href={locale === 'en' ? '/en/3d' : '/pt/3d'} className="flex items-center min-h-11 text-primary-700 font-semibold underline underline-offset-2" data-testid="mobile-nav-3d">{t('nav3d')}</a>
           <a href={locale === 'en' ? '/en/about' : '/pt/sobre'} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('about.nav')}</a>
           <a href={locale === 'en' ? '/en/como-calculamos' : '/pt/como-calculamos'} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('panel.how')}</a>
         </div>
@@ -896,6 +899,7 @@ function MunPanel(props: any) {
             <button key={id} onClick={() => setSub(id)} data-testid={`panel-tab-${id}`} className={`px-2 py-1 rounded whitespace-nowrap ${sub === id ? 'bg-primary-100 text-primary-800' : ''}`}>{t(`panel.${id}`)}</button>
           ))}
         </div>
+        <a href={`${locale === 'en' ? '/en' : '/pt'}/3d?m=${detail.codigo}`} className="inline-block mt-2 mr-2 px-2 py-1 rounded bg-amber-400 text-primary-900 text-xs font-bold" data-testid="panel-ver-3d">{t('panel.ver3d')}</a>
         <a href={`${locale === 'en' ? '/en' : '/pt'}/relatorio?municipio=${detail.codigo}`} className="text-xs text-primary-700 underline">{locale === 'en' ? 'PDF report' : 'Relatório PDF'}</a>
         {' · '}
         <a href={locale === 'en' ? '/en/como-calculamos' : '/pt/como-calculamos'} className="text-xs text-primary-700 underline">{t('panel.how')}</a>

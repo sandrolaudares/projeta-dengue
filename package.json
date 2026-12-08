@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-cesium.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-cesium.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -13,6 +15,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.62.11",
+    "cesium": "^1.148.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "maplibre-gl": "6.21.0",

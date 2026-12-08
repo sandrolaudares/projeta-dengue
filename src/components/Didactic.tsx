@@ -167,8 +167,36 @@ export function Didactic() {
         <p className="text-xs text-gray-600 mt-2">{en ? 'Sources' : 'Fontes'}: ESA WorldCover 2021 v200 (CC BY 4.0) · JRC GHSL GHS-BUILT-S R2023A (CC BY 4.0) · © {en ? 'OpenStreetMap contributors' : 'colaboradores do OpenStreetMap'} (ODbL), Geofabrik · IBGE {en ? '2022 census tracts and 2024 municipal boundaries' : 'setores censitários 2022 e malha municipal 2024'}.</p>
       </section>
 
+      <section className="card scroll-mt-4" id="d3" data-testid="method-3d">
+        <h2 className="text-xl font-semibold">10. {en ? 'Dengue 3D: water-accumulation susceptibility in Minas Gerais' : 'Dengue 3D: suscetibilidade ao acúmulo de água em Minas Gerais'}</h2>
+        <p className="text-sm mt-2">{en
+          ? 'The Dengue 3D page (CesiumJS) shows the terrain of Minas Gerais only, with a layer that marks where rain water is more likely to stay still: flat land, at the bottom of valleys, close to rivers and lakes, and built up (where containers, gutters and drains hold water). It is computed for the whole state on a grid of 1/1200° (about 90 m) and does not enter the case projection.'
+          : 'A página Dengue 3D (CesiumJS) mostra só o relevo de Minas Gerais, com uma camada que marca onde a água da chuva tende a ficar parada: terreno plano, no fundo de vale, perto de rios e lagos, e construído (onde recipientes, calhas e ralos guardam água). É calculada para o estado inteiro numa grade de 1/1200° (cerca de 90 m) e não entra na projeção de casos.'}</p>
+        <ol className="list-decimal ml-5 text-sm space-y-1 mt-2">
+          <li>{en ? 'Flat (weight 0.35): 1 − slope/8°, slope from the Copernicus DEM GLO-90.' : 'Plano (peso 0,35): 1 − declividade/8°, declividade do Copernicus DEM GLO-90.'}</li>
+          <li>{en ? 'Low-lying (0.30): 1 − height above the local valley floor/20 m; the valley floor is the lowest elevation in a window of about 1.5 km (a simple stand-in for HAND).' : 'Baixada (0,30): 1 − altura sobre o fundo de vale local/20 m; o fundo de vale é a menor altitude numa janela de cerca de 1,5 km (uma versão simples do HAND).'}</li>
+          <li>{en ? 'Near water (0.20): 1 − distance/1,000 m to water (ESA WorldCover 2021 class 80 plus OpenStreetMap rivers, streams, canals and drains).' : 'Perto d’água (0,20): 1 − distância/1.000 m até a água (classe 80 do ESA WorldCover 2021 mais rios, córregos, canais e drenos do OpenStreetMap).'}</li>
+          <li>{en ? 'Built-up (0.15): GHSL built-up share in 2020 divided by 30%.' : 'Construído (0,15): fração construída do GHSL em 2020 dividida por 30%.'}</li>
+        </ol>
+        <p className="text-sm mt-2">{en
+          ? 'Each part is clipped to 0–1 and the weighted sum is split into five classes (cuts at 0.2, 0.4, 0.6 and 0.8). High and very high cover about 5% of the state. For each municipality the panel shows the share of area in high + very high, flat land up to 500 m from water, the share of the built-up area that falls in high classes, mean slope and elevation. The state tour visits, in each health macro-region, the municipality with the largest built-up area in high classes.'
+          : 'Cada parte é limitada a 0–1 e a soma ponderada é dividida em cinco classes (cortes em 0,2, 0,4, 0,6 e 0,8). Alta e muito alta cobrem cerca de 5% do estado. Para cada município o painel mostra a parte da área em alta + muito alta, o terreno plano a até 500 m da água, a parte da área construída que cai em classes altas, a declividade média e a altitude. O tour pelo estado visita, em cada macrorregião de saúde, o município com mais área construída em classes altas.'}</p>
+        <p className="text-sm mt-2">{en
+          ? '3D terrain comes from Terrain Tiles (Mapzen/Tilezen on AWS Open Data; SRTM-based, about 30 m in Brazil), with no account or token. The topographic profile reads that terrain and the susceptibility tiles along the line, computes the slope, and marks high stretches in orange. Buildings are OpenStreetMap footprints around each town centre (up to 3,500), extruded by the height or number of floors in OSM or 6 m when missing; orange buildings sit on high susceptibility.'
+          : 'O relevo 3D vem do Terrain Tiles (Mapzen/Tilezen na AWS Open Data; baseado no SRTM, cerca de 30 m no Brasil), sem conta nem token. O perfil topográfico lê esse relevo e os tiles de suscetibilidade ao longo da linha, calcula a declividade e marca em laranja os trechos altos. Os edifícios são os contornos do OpenStreetMap em volta do centro de cada cidade (até 3.500), extrudados pela altura ou número de andares do OSM, ou 6 m quando falta; edifícios laranja estão em suscetibilidade alta.'}</p>
+        <p className="text-sm mt-2 bg-amber-50 border-l-4 border-amber-500 rounded p-2">{en
+          ? 'Hypothesis, not a result: water that stays still favours Aedes aegypti, but most urban breeding sites are containers inside lots (tanks, pots, tyres), which a 90 m grid does not see. The weights are by judgment and were not fitted to cases or LIRAa. Use the layer to plan inspections and drainage, not as a map of dengue.'
+          : 'Hipótese, não resultado: água parada favorece o Aedes aegypti, mas a maior parte dos focos urbanos está em recipientes dentro dos lotes (caixas, vasos, pneus), que uma grade de 90 m não vê. Os pesos são por julgamento e não foram ajustados a casos nem ao LIRAa. Use a camada para planejar vistorias e drenagem, não como mapa de dengue.'}</p>
+        <h3 className="font-semibold mt-3">{en ? 'Limitations' : 'Limitações'}</h3>
+        <ul className="list-disc ml-5 text-sm space-y-1 mt-1">
+          <li>{en ? 'The DEM is a surface model (it includes buildings and trees), so in dense centres “flat” and “valley floor” are approximate. Micro-drainage, culverts and storm drains are not represented.' : 'O MDE é um modelo de superfície (inclui prédios e árvores), então em centros densos “plano” e “fundo de vale” são aproximados. Microdrenagem, bueiros e galerias não estão representados.'}</li>
+          <li>{en ? 'OpenStreetMap streams and buildings are uneven between municipalities; few buildings means “not mapped”. Without a Cesium ion token there are no Cesium World Terrain, Bing imagery or OSM 3D Buildings tiles; a token would add a finer global terrain and buildings for every town.' : 'Córregos e edifícios do OpenStreetMap são desiguais entre municípios; poucos edifícios quer dizer “não mapeado”. Sem token do Cesium ion não há Cesium World Terrain, imagens Bing nem os OSM 3D Buildings; um token traria relevo global mais fino e edifícios em todas as cidades.'}</li>
+        </ul>
+        <p className="text-xs text-gray-600 mt-2">{en ? 'Sources' : 'Fontes'}: Copernicus DEM GLO-90 (© DLR/Airbus, ESA; AWS Open Data) · Terrain Tiles (Mapzen/Tilezen, AWS Open Data) · ESA WorldCover 2021 v200 (CC BY 4.0) · JRC GHSL GHS-BUILT-S R2023A (CC BY 4.0) · © {en ? 'OpenStreetMap contributors' : 'colaboradores do OpenStreetMap'} (ODbL) · IBGE 2024 · CesiumJS (Apache 2.0). {en ? 'Funding' : 'Financiamento'}: FAPEMIG APQ-04929-26. <a href={en ? '/en/3d' : '/pt/3d'} className="text-primary-700 underline">{en ? 'Open Dengue 3D' : 'Abrir o Dengue 3D'}</a></p>
+      </section>
+
       <section className="card">
-        <h2 className="text-xl font-semibold">10. {en ? 'How close we were in the past' : 'Quão perto chegamos no passado'}</h2>
+        <h2 className="text-xl font-semibold">11. {en ? 'How close we were in the past' : 'Quão perto chegamos no passado'}</h2>
         <p className="text-sm mt-2">{en
           ? 'We hid the seasons 2022/23, 2023/24 and 2024/25, trained only on earlier months, and scored the guesses. WIS punishes both a wrong center and a band that is too narrow or too wide. Skill above zero means better than “same month last year”. The numbers on the Methods tab are those scores, not a slogan.'
           : 'Escondemos as temporadas 2022/23, 2023/24 e 2024/25, treinamos só com os meses anteriores e pontuamos o chute. O WIS pune tanto o centro errado quanto uma faixa estreita ou larga demais. Habilidade acima de zero significa melhor do que “o mesmo mês do ano passado”. Os números na aba Metodologia são essas notas, não um slogan.'}</p>
@@ -176,7 +204,7 @@ export function Didactic() {
       </section>
 
       <section className="card">
-        <h2 className="text-xl font-semibold">11. {en ? 'Limits and care' : 'Limitações e cuidados'}</h2>
+        <h2 className="text-xl font-semibold">12. {en ? 'Limits and care' : 'Limitações e cuidados'}</h2>
         <ul className="list-disc ml-5 text-sm space-y-1 mt-2">
           <li>{en ? 'A municipality with almost no dengue is flagged as low confidence.' : 'Município com quase nenhuma dengue recebe o aviso de baixa confiança.'}</li>
           <li>{en ? 'MODIS NDVI is a zonal mean (500 m overview) for 2015–2026, except August–October 2025, when the catalog had no scene. Forest is MapBiomas collection 11 secondary vegetation and annual deforestation, not the full forest class. Elevation is a 9-point Copernicus DEM sample, not a polygon zonal statistic.' : 'O NDVI MODIS é a média zonal (overview de 500 m) de 2015 a 2026, exceto agosto–outubro de 2025, quando o catálogo não tinha cena. Floresta aqui é vegetação secundária e desmatamento anual do MapBiomas coleção 11, não a classe de floresta inteira. A elevação é uma amostra de 9 pontos do Copernicus DEM, não a estatística zonal do polígono.'}</li>
@@ -186,7 +214,7 @@ export function Didactic() {
       </section>
 
       <section className="card">
-        <h2 className="text-xl font-semibold">12. {en ? 'Glossary and references' : 'Glossário e referências'}</h2>
+        <h2 className="text-xl font-semibold">13. {en ? 'Glossary and references' : 'Glossário e referências'}</h2>
         <ul className="list-disc ml-5 text-sm space-y-1 mt-2">
           <li><strong>SINAN</strong> — {en ? 'national notifiable-disease system.' : 'sistema nacional de agravos de notificação.'}</li>
           <li><strong>SIH/SUS</strong> — {en ? 'hospital information system. AIH is the admission record.' : 'sistema de informações hospitalares. AIH é a guia da internação.'}</li>

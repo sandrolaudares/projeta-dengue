@@ -68,7 +68,8 @@
     "insumos": "Insumos",
     "how": "Como calculamos",
     "setores": "Setores",
-    "usosolo": "Uso do solo"
+    "usosolo": "Uso do solo",
+    "ver3d": "Ver em 3D"
   },
   "panorama": {
     "question": "Onde a dengue vai subir nos próximos meses?",
@@ -292,5 +293,6 @@
     "opacity": "Opacidade das camadas",
     "opacityHint": "Diminua para ver as ruas do OpenStreetMap por baixo.",
     "attr": "Mapa de ruas: © colaboradores do OpenStreetMap"
-  }
+  },
+  "nav3d": "Dengue 3D"
 }

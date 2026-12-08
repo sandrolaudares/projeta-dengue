@@ -142,3 +142,7 @@ html, body {
     margin: 0;
   }
 }
+
+/* Dengue 3D */
+.btn-3d { @apply px-2.5 py-1.5 rounded-lg border border-primary-200 bg-primary-50 text-primary-800 text-xs font-medium hover:bg-primary-100; }
+.cesium-viewer-bottom { font-size: 10px; }

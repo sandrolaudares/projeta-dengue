@@ -1,0 +1,55 @@
+{
+ "grade": "EPSG:4326 1/1200° (~90 m)",
+ "pesos": {
+  "plano": 0.35,
+  "baixada": 0.3,
+  "agua": 0.2,
+  "construido": 0.15
+ },
+ "cortes": [
+  0.2,
+  0.4,
+  0.6,
+  0.8
+ ],
+ "tiles": {
+  "zmin": 5,
+  "zmax": 11,
+  "n": 2579,
+  "mb": 19.8
+ },
+ "paleta": [
+  [
+   237,
+   248,
+   177
+  ],
+  [
+   199,
+   233,
+   180
+  ],
+  [
+   65,
+   182,
+   196
+  ],
+  [
+   34,
+   94,
+   168
+  ],
+  [
+   8,
+   29,
+   88
+  ]
+ ],
+ "fontes": [
+  "Copernicus DEM GLO-90 (ESA/Airbus, AWS Open Data)",
+  "ESA WorldCover 2021 v200",
+  "OpenStreetMap (ODbL) via Geofabrik 2026-12-06",
+  "GHSL BUILT-S 2020 (JRC)",
+  "IBGE malha municipal 2024"
+ ]
+}
