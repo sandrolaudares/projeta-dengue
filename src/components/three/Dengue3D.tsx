@@ -25,7 +25,6 @@ const OSM_EN: Record<string, string> = { onibus: 'Bus stop', borracharia: 'Tyre 
 const CLS_PT = ['Muito baixa', 'Baixa', 'Média', 'Alta', 'Muito alta'];
 const CLS_EN = ['Very low', 'Low', 'Medium', 'High', 'Very high'];
 const MG_RECT = [-51.6, -23.4, -39.3, -13.8] as const;
-const G3D_MAX_GE = 64; // erro geométrico máximo do tile Google mais fino num município para considerar "coberto"
 const rad = (d: number) => (d * Math.PI) / 180;
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 
@@ -99,7 +98,6 @@ export function Dengue3D() {
   const [terrainSrc, setTerrainSrc] = useState<'ion' | 'fallback' | null>(null);
   const [muns, setMuns] = useState<Mun[]>([]);
   const [stats, setStats] = useState<Record<string, St>>({});
-  const [g3dCov, setG3dCov] = useState<Record<string, number>>({});
   const [ring, setRing] = useState<number[][]>([]);
   const [sel, setSel] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -110,7 +108,7 @@ export function Dengue3D() {
   const [hour, setHour] = useState(15);
   const [shadows, setShadows] = useState(false);
   const [base, setBase] = useState<'ruas' | 'satelite' | 'bing'>('ruas');
-  const [b3d, setB3d] = useState<'google' | 'osm' | 'none'>('google');
+  const [b3d, setB3d] = useState<'osm' | 'none'>('osm'); // Cesium OSM Buildings ligado por padrão em toda MG
   const [b3dNote, setB3dNote] = useState<string | null>(null);
   const [showPts, setShowPts] = useState(true);
   const [orbiting, setOrbiting] = useState(false);
@@ -125,13 +123,11 @@ export function Dengue3D() {
   const [warn, setWarn] = useState<string | null>(null);
   const munBy = useMemo(() => new Map(muns.map((m) => [String(m.codigo), m])), [muns]);
   const fmt = useMemo(() => new Intl.NumberFormat(en ? 'en-US' : 'pt-BR', { maximumFractionDigits: 1 }), [en]);
-  const covered = (code: string | null) => !!code && g3dCov[code] != null && g3dCov[code] <= G3D_MAX_GE;
-  const mode: 'google' | 'osm' | 'none' = b3d === 'none' ? 'none' : b3d === 'google' && sel && covered(sel) ? 'google' : 'osm';
 
   // Grudar pontos na superfície VISÍVEL. O Cesium calcula a posição grudada (HeightReference) sem o exagero
   // vertical — a malha exagerada só existe na GPU —, então com exagero > 1 os pontos ficam abaixo do relevo
   // desenhado e, vistos de lado no sobrevoo, parecem flutuar. Além disso scene.sampleHeight(MostDetailed) às vezes
-  // devolve alturas absurdas (ex.: −3000 m) quando o globo está oculto (modo Google 3D) ou quando o raio bate nos
+  // devolve alturas absurdas (ex.: −3000 m) quando o globo está oculto ou quando o raio bate nos
   // próprios pontos. Solução: amostrar a altura do terreno (Cesium.sampleTerrainMostDetailed, sem depender do
   // globo estar visível) uma vez por ponto e posicionar o ponto em (altura − relativa) × exagero + relativa,
   // a mesma fórmula que o Cesium usa para exagerar o relevo e os 3D Tiles, com referência de altura NONE.
@@ -187,7 +183,7 @@ export function Dengue3D() {
     tick();
     const timer = setInterval(tick, 3000);
     return () => { dead = true; clearInterval(timer); };
-  }, [ready, intro, exag, mode, sel]);
+  }, [ready, intro, exag, sel]);
 
   const setState = (k: string, v: any) => { if (window.__dengue3d) window.__dengue3d.state[k] = v; };
 
@@ -195,7 +191,6 @@ export function Dengue3D() {
   useEffect(() => {
     fetch(bp('/data/municipios.json')).then((r) => r.json()).then((a: Mun[]) => setMuns(a.map((m) => ({ ...m, codigo: String(m.codigo).slice(0, 6) })).sort((x, y) => x.nome.localeCompare(y.nome, 'pt'))));
     fetch(bp('/data/3d/stats.json')).then((r) => r.json()).then(setStats).catch(() => setStats({}));
-    fetch(bp('/data/3d/google3d.json')).then((r) => r.json()).then(setG3dCov).catch(() => setG3dCov({}));
     fetch(bp('/data/3d/mg_outline.json')).then((r) => r.json()).then((f) => setRing(f.geometry.coordinates[0]));
     const p = new URLSearchParams(window.location.search).get('m');
     if (p && /^\d{6,7}$/.test(p)) setSel(p.slice(0, 6));
@@ -333,40 +328,37 @@ export function Dengue3D() {
     setState('pointsHidden', flying);
   }, [flying, showPts, ready, stops]);
 
-  // edifícios e malha 3D do Cesium: Google Photorealistic 3D Tiles (padrão onde há cobertura) ou Cesium OSM Buildings
+  // construções 3D do Cesium: só o Cesium OSM Buildings (ion 96188) sobre o Cesium World Terrain
   useEffect(() => {
     const C = window.Cesium; const v = V.current;
     if (!ready || !C || !v || intro !== 'done' || !tokenRef.current) return;
     let dead = false;
     const sc = v.scene;
-    const mobile = window.matchMedia?.('(max-width: 768px)').matches;
-    const ensure = async (k: 'google' | 'osm') => {
-      if (tilesets.current[k]) return tilesets.current[k];
+    const ensure = async () => {
+      if (tilesets.current.osm) return tilesets.current.osm;
       try {
-        const ts = k === 'google' ? await C.Cesium3DTileset.fromIonAssetId(2275207, { maximumScreenSpaceError: mobile ? 32 : 16 }) : await C.createOsmBuildingsAsync();
+        const ts = await C.createOsmBuildingsAsync();
         if (dead || !V.current) return null;
-        ts.enableCollision = true; // necessário para HeightReference grudar pontos/rótulos nos 3D Tiles (Google e OSM Buildings)
-        sc.primitives.add(ts); tilesets.current[k] = ts; setState('tileset_' + k, 'loaded');
+        ts.enableCollision = true; // necessário para HeightReference grudar pontos/rótulos nos 3D Tiles (OSM Buildings)
+        sc.primitives.add(ts); tilesets.current.osm = ts; setState('tileset_osm', 'loaded');
         return ts;
       } catch (e) {
-        setState('tileset_' + k, 'erro');
-        setB3dNote(k === 'google' ? L('Google 3D indisponível agora (cota do ion?); usando o Cesium OSM Buildings.', 'Google 3D unavailable (ion quota?); using Cesium OSM Buildings.') : L('Cesium OSM Buildings indisponível.', 'Cesium OSM Buildings unavailable.'));
-        if (k === 'google') setB3d('osm');
+        setState('tileset_osm', 'erro');
+        setB3dNote(L('Cesium OSM Buildings indisponível.', 'Cesium OSM Buildings unavailable.'));
         return null;
       }
     };
     (async () => {
-      for (const k of ['google', 'osm'] as const) if (tilesets.current[k]) tilesets.current[k].show = mode === k;
-      if (mode !== 'none') {
-        const ts = await ensure(mode as 'google' | 'osm');
-        if (ts) ts.show = true;
+      if (tilesets.current.osm) tilesets.current.osm.show = b3d === 'osm';
+      if (b3d === 'osm') {
+        const ts = await ensure();
+        if (ts && !dead) ts.show = true;
       }
-      sc.globe.show = mode !== 'google';
-      setState('mode', mode);
+      setState('mode', b3d);
     })();
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, ready, intro]);
+  }, [b3d, ready, intro]);
 
   const stopMotion = useCallback(() => {
     const C = window.Cesium;
@@ -444,7 +436,7 @@ export function Dengue3D() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel, ready, munBy.size, intro]);
 
-  useEffect(() => { if (ds.current.alta) ds.current.alta.show = mode !== 'none'; }, [mode, ready]);
+  useEffect(() => { if (ds.current.alta) ds.current.alta.show = b3d !== 'none'; }, [b3d, ready]);
 
   // sobrevoo orbital simples do município
   const toggleOrbit = () => {
@@ -818,14 +810,12 @@ export function Dengue3D() {
               <div className="text-xs space-y-1" data-testid="d3-b3d">
                 <p className="font-medium">{L('Construções 3D (Cesium)', '3D buildings (Cesium)')}</p>
                 <div className="flex flex-wrap gap-1" role="group">
-                  {([['google', L('Google fotorrealista', 'Google photorealistic')], ['osm', 'Cesium OSM Buildings'], ['none', L('Nenhuma', 'None')]] as const).map(([k, lbl]) => (
+                  {([['osm', 'Cesium OSM Buildings'], ['none', L('Nenhuma', 'None')]] as const).map(([k, lbl]) => (
                     <button key={k} onClick={() => { setB3d(k); setB3dNote(null); }} disabled={ionOk === false && k !== 'none'} className={`px-2 py-1 rounded border ${b3d === k ? 'bg-primary-100 border-primary-300' : ''} disabled:opacity-40`} data-testid={`d3-b3d-${k}`}>{lbl}</button>
                   ))}
                 </div>
-                {sel && (b3d === 'google' && !covered(sel) ? <p className="text-[11px] text-amber-800">{L('Sem cobertura detalhada do Google neste município: usando o Cesium OSM Buildings.', 'No detailed Google coverage in this municipality: using Cesium OSM Buildings.')}</p> : mode === 'google' ? <p className="text-[11px] text-gray-600" data-testid="d3-google-note">{L('Google 3D ativo: o relevo do globo fica oculto e só as zonas altas (laranja) aparecem sobre as construções.', 'Google 3D on: the globe terrain is hidden and only high zones (orange) show over buildings.')}</p> : null)}
-                {!sel && b3d === 'google' && <p className="text-[11px] text-gray-600">{L('O Google 3D liga sozinho ao escolher um município com cobertura.', 'Google 3D turns on by itself when you pick a covered municipality.')}</p>}
                 {b3dNote && <p className="text-[11px] text-amber-800">{b3dNote}</p>}
-                {ionOk === false && <p className="text-[11px] text-amber-800">{L('Modo sem token: relevo e mapa base abertos; sem Google 3D, OSM Buildings nem Bing.', 'No-token mode: open terrain and basemap; no Google 3D, OSM Buildings or Bing.')}</p>}
+                {ionOk === false && <p className="text-[11px] text-amber-800">{L('Modo sem token: relevo e mapa base abertos; sem OSM Buildings nem Bing.', 'No-token mode: open terrain and basemap; no OSM Buildings or Bing.')}</p>}
               </div>
               <div className="flex flex-wrap gap-1 text-xs" role="group" aria-label={L('Mapa base', 'Basemap')}>
                 {(['ruas', 'satelite', ...(ionOk ? ['bing'] : [])] as ('ruas' | 'satelite' | 'bing')[]).map((b) => <button key={b} onClick={() => setBase(b)} className={`px-2 py-1 rounded border ${base === b ? 'bg-primary-100 border-primary-300' : ''}`} data-testid={`d3-base-${b}`}>{b === 'ruas' ? L('Ruas (Esri)', 'Streets (Esri)') : b === 'satelite' ? L('Satélite (Esri)', 'Satellite (Esri)') : L('Bing aéreo + rótulos', 'Bing aerial + labels')}</button>)}
@@ -857,8 +847,8 @@ export function Dengue3D() {
 
             <footer className="border-t pt-2 text-[11px] text-gray-600 space-y-1">
               <p>{L('Financiamento: FAPEMIG, processo APQ-04929-26.', 'Funding: FAPEMIG, grant APQ-04929-26.')}</p>
-              <p>{L('Dados', 'Data')}: Copernicus DEM GLO-90 (ESA/Airbus), Cesium World Terrain e Cesium OSM Buildings (Cesium ion), Google Photorealistic 3D Tiles (© Google, via Cesium ion), Bing Maps (© Microsoft), ESA WorldCover 2021, GHSL BUILT-S 2020 (JRC), OpenStreetMap (ODbL), CNES/DATASUS, IBGE 2024. {L('Mapa base', 'Basemap')}: Esri / Bing. <a href={how} className="underline text-primary-700">{L('Como calculamos', 'How we calculate')}</a></p>
-              <p>CesiumJS (Apache 2.0). {mode === 'google' && <b>Google Maps Platform — Photorealistic 3D Tiles © Google.</b>}</p>
+              <p>{L('Dados', 'Data')}: Copernicus DEM GLO-90 (ESA/Airbus), Cesium World Terrain e Cesium OSM Buildings (Cesium ion), Bing Maps (© Microsoft), ESA WorldCover 2021, GHSL BUILT-S 2020 (JRC), OpenStreetMap (ODbL), CNES/DATASUS, IBGE 2024. {L('Mapa base', 'Basemap')}: Esri / Bing. <a href={how} className="underline text-primary-700">{L('Como calculamos', 'How we calculate')}</a></p>
+              <p>CesiumJS (Apache 2.0).</p>
             </footer>
           </aside>
         )}
