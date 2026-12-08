@@ -5,6 +5,7 @@ import type { LuDoc, LuLayer, OsmCat, SetorLu } from '@/lib/usosolo';
 import { AGE_COLORS, AGE_EPOCHS, COMERCIAL_COLOR, LU_COLORS, LU_GROUPS, OSM_CATS, OSM_COLORS } from '@/lib/usosolo';
 import type { SetorMetric } from '@/lib/setores';
 import { LU_SETOR_METRICS } from '@/lib/setores';
+import { bp } from '@/lib/base';
 
 type Txt = { pt: string; en: string };
 const L = (en: boolean, x: Txt) => (en ? x.en : x.pt);
@@ -235,7 +236,7 @@ export function UsoSoloPanel({ en, fmt, doc, loading, setoresLu, setores, layer,
             : `Fontes: ESA WorldCover 2021 (10 m); JRC GHSL GHS-BUILT-S R2023A (1975–2020, 100 m); colaboradores do OpenStreetMap (ODbL); setores IBGE 2022. Grade de análise ≈ ${doc?.res_m ?? '—'} m.`}</p>
         </>
       )}
-      <a href={`${locale === 'en' ? '/en' : '/pt'}/como-calculamos#usosolo`} className="text-xs text-primary-700 underline">{en ? 'How land use is computed' : 'Como calculamos o uso do solo'}</a>
+      <a href={`${locale === 'en' ? bp('/en') : bp('/pt')}/como-calculamos#usosolo`} className="text-xs text-primary-700 underline">{en ? 'How land use is computed' : 'Como calculamos o uso do solo'}</a>
     </div>
   );
 }

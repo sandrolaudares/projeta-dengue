@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
+import { bp } from '@/lib/base';
 
 export function Relatorio() {
   const t = useTranslations();
@@ -11,7 +12,7 @@ export function Relatorio() {
   const code = params.get('municipio') || '310620';
   const [d, setD] = useState<any>(null);
   useEffect(() => {
-    fetch(`/data/mun/${code}.json`).then((r) => r.json()).then(setD).catch(() => setD(null));
+    fetch(bp(`/data/mun/${code}.json`)).then((r) => r.json()).then(setD).catch(() => setD(null));
   }, [code]);
   const fmt = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: 1 });
   const en = locale === 'en';

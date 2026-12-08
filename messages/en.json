@@ -294,5 +294,7 @@
     "opacityHint": "Lower it to see the OpenStreetMap streets underneath.",
     "attr": "Street map: © OpenStreetMap contributors"
   },
-  "nav3d": "Dengue 3D"
+  "nav3d": "Dengue 3D",
+  "navPubs": "Publications",
+  "pubsIntro": "Research papers from the CrossVirus/Crossgeo line on dengue and public health."
 }

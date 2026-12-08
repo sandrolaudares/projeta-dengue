@@ -1,3 +1,4 @@
+import { bp } from '@/lib/base';
 export type HorizonId = '3m' | '6m' | '1a' | '2a' | '3a';
 export type ScenarioId = 'base' | 'otimista' | 'critico';
 export type MapLevel = 'municipio' | 'regiao' | 'macro';
@@ -26,9 +27,9 @@ export const RISK_COLOR: Record<string, string> = {
 };
 
 export const LEVEL_SOURCE: Record<MapLevel, string> = {
-  municipio: '/data/mg.geojson',
-  regiao: '/data/regioes.geojson',
-  macro: '/data/macro.geojson',
+  municipio: bp('/data/mg.geojson'),
+  regiao: bp('/data/regioes.geojson'),
+  macro: bp('/data/macro.geojson'),
 };
 
 export function riskFromInc(inc: number | null | undefined): string {

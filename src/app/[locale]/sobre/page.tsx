@@ -1,5 +1,6 @@
 import { setRequestLocale } from 'next-intl/server';
 import { Sobre } from '@/components/Sobre';
+import { bp } from '@/lib/base';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -8,7 +9,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: messages.about.metaTitle,
     description: messages.about.metaDescription,
     alternates: {
-      languages: { pt: '/pt/sobre', en: '/en/about', 'x-default': '/pt/sobre' },
+      languages: { pt: bp('/pt/sobre'), en: bp('/en/about'), 'x-default': bp('/pt/sobre') },
     },
     openGraph: {
       title: messages.about.metaTitle,

@@ -1,14 +1,15 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { bp, PUBLICATIONS_URL } from '@/lib/base';
 
 export function Sobre() {
   const t = useTranslations();
   const locale = useLocale();
-  const howHref = locale === 'en' ? '/en/como-calculamos' : '/pt/como-calculamos';
-  const homeHref = locale === 'en' ? '/en' : '/';
+  const howHref = locale === 'en' ? bp('/en/como-calculamos') : bp('/pt/como-calculamos');
+  const homeHref = locale === 'en' ? bp('/en') : bp('/');
   const other = locale === 'en' ? 'pt' : 'en';
-  const otherHref = locale === 'en' ? '/pt/sobre' : '/en/about';
+  const otherHref = locale === 'en' ? bp('/pt/sobre') : bp('/en/about');
 
   return (
     <article className="max-w-3xl mx-auto p-4 md:p-8 space-y-6" data-testid="about-page">
@@ -26,6 +27,10 @@ export function Sobre() {
       <section className="card space-y-3">
         <p className="text-gray-800 leading-relaxed">{t('about.description')}</p>
         <p className="text-sm text-gray-600 leading-relaxed">{t('app.funding')}</p>
+        <p className="text-sm text-gray-700 leading-relaxed">
+          {t('pubsIntro')}{' '}
+          <a href={PUBLICATIONS_URL} className="text-primary-700 underline underline-offset-2" data-testid="about-pubs-link">{t('navPubs')} →</a>
+        </p>
         <p>
           <a href={howHref} className="text-primary-700 underline underline-offset-2" data-testid="about-how-link">
             {t('about.how')}

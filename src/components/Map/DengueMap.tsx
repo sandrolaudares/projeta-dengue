@@ -9,6 +9,7 @@ import {
   paintForMetric,
   unionBBox,
 } from '@/lib/mapView';
+import { bp } from '@/lib/base';
 
 export type DengueMapProps = {
   level: MapLevel;
@@ -300,7 +301,7 @@ export function DengueMap({
     let fc = cnesCache.current[code];
     if (!fc) {
       try {
-        const r = await fetch(`/data/cnes/${code}.json`);
+        const r = await fetch(bp(`/data/cnes/${code}.json`));
         fc = r.ok ? await r.json() : { type: 'FeatureCollection', features: [] };
       } catch {
         fc = { type: 'FeatureCollection', features: [] };
@@ -323,7 +324,7 @@ export function DengueMap({
     (async () => {
       const maplibregl = await import('maplibre-gl');
       mglRef.current = maplibregl;
-      maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
+      maplibregl.setWorkerUrl(bp('/maplibre-gl-worker.mjs'));
       if (dead || !containerRef.current) return;
       const basemapStyle = await loadBasemapStyle();
       if (dead || !containerRef.current) return;
@@ -567,7 +568,7 @@ const limiteCache: Record<string, GeoJSON.Feature | null> = {};
 async function loadLimite(code: string): Promise<GeoJSON.Feature | null> {
   if (code in limiteCache) return limiteCache[code];
   try {
-    const r = await fetch(`/data/limites/${code}.json`);
+    const r = await fetch(bp(`/data/limites/${code}.json`));
     const j = r.ok ? await r.json() : null;
     const feat: GeoJSON.Feature | null = j?.type === 'Feature' ? j : (j?.features?.[0] ?? null);
     limiteCache[code] = feat;

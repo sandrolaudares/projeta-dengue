@@ -17,6 +17,7 @@ import {
   RISK_COLOR, defaultMetricForTab, viewMetrics,
   type HorizonId, type MapLevel, type MapMetric, type ScenarioId,
 } from '@/lib/mapView';
+import { bp, PUBLICATIONS_URL } from '@/lib/base';
 
 type Mun = {
   codigo: string; nome: string; pop: number | null; pop_0_19: number | null; pop_10_14: number | null;
@@ -88,7 +89,7 @@ export function ProjetaApp() {
   useEffect(() => {
     if (!mun) { setSetoresRaw(null); return; }
     let live = true;
-    fetch(`/data/setores/${mun}.json`)
+    fetch(bp(`/data/setores/${mun}.json`))
       .then((r) => (r.ok ? r.json() : { type: 'FeatureCollection', features: [] }))
       .then((fc) => { if (live) setSetoresRaw({ codigo: mun, fc }); })
       .catch(() => { if (live) setSetoresRaw({ codigo: mun, fc: { type: 'FeatureCollection', features: [] } }); });
@@ -99,12 +100,12 @@ export function ProjetaApp() {
     if (!mun || !luWanted) return undefined;
     let live = true;
     if (!luDoc || luDoc.codigo !== mun) {
-      fetch(`/data/usosolo/${mun}.json`).then((r) => (r.ok ? r.json() : null))
+      fetch(bp(`/data/usosolo/${mun}.json`)).then((r) => (r.ok ? r.json() : null))
         .then((d) => { if (live) setLuDoc({ codigo: mun, d }); })
         .catch(() => { if (live) setLuDoc({ codigo: mun, d: null }); });
     }
     if (!osmFc || osmFc.codigo !== mun) {
-      fetch(`/data/osm/${mun}.json`).then((r) => (r.ok ? r.json() : { type: 'FeatureCollection', features: [] }))
+      fetch(bp(`/data/osm/${mun}.json`)).then((r) => (r.ok ? r.json() : { type: 'FeatureCollection', features: [] }))
         .then((fc) => { if (live) setOsmFc({ codigo: mun, fc }); })
         .catch(() => { if (live) setOsmFc({ codigo: mun, fc: { type: 'FeatureCollection', features: [] } }); });
     }
@@ -121,22 +122,22 @@ export function ProjetaApp() {
     setSetorMetric('lu_p90');
   }, [sub]);
   useEffect(() => {
-    fetch('/data/cnes/meta.json').then((r) => (r.ok ? r.json() : null)).then(setCnesMeta).catch(() => setCnesMeta(null));
+    fetch(bp('/data/cnes/meta.json')).then((r) => (r.ok ? r.json() : null)).then(setCnesMeta).catch(() => setCnesMeta(null));
   }, []);
   useEffect(() => {
-    fetch('/data/municipios.json').then((r) => r.json()).then(setList).catch(() => setList([]));
-    fetch('/data/metadata.json').then((r) => r.json()).then(setMeta).catch(() => setMeta(null));
-    fetch('/data/covariates.json').then((r) => r.json()).then(setCov).catch(() => setCov([]));
-    fetch('/data/assumptions.json').then((r) => r.json()).then((a) => { setAssumptions(a); setCover(a.vacina_cobertura); }).catch(() => setAssumptions(null));
+    fetch(bp('/data/municipios.json')).then((r) => r.json()).then(setList).catch(() => setList([]));
+    fetch(bp('/data/metadata.json')).then((r) => r.json()).then(setMeta).catch(() => setMeta(null));
+    fetch(bp('/data/covariates.json')).then((r) => r.json()).then(setCov).catch(() => setCov([]));
+    fetch(bp('/data/assumptions.json')).then((r) => r.json()).then((a) => { setAssumptions(a); setCover(a.vacina_cobertura); }).catch(() => setAssumptions(null));
   }, []);
 
   useEffect(() => {
     if (!mun) { setDetail(null); return; }
-    fetch(`/data/mun/${mun}.json`).then((r) => r.ok ? r.json() : null).then(setDetail).catch(() => setDetail(null));
+    fetch(bp(`/data/mun/${mun}.json`)).then((r) => r.ok ? r.json() : null).then(setDetail).catch(() => setDetail(null));
   }, [mun]);
   useEffect(() => {
     if (!cmp) { setCmpDetail(null); return; }
-    fetch(`/data/mun/${cmp}.json`).then((r) => r.ok ? r.json() : null).then(setCmpDetail).catch(() => setCmpDetail(null));
+    fetch(bp(`/data/mun/${cmp}.json`)).then((r) => r.ok ? r.json() : null).then(setCmpDetail).catch(() => setCmpDetail(null));
   }, [cmp]);
 
   const filtered = useMemo(() => (list || []).filter((m) => !macro || m.macro === macro), [list, macro]);
@@ -173,7 +174,7 @@ export function ProjetaApp() {
   const luMap = useMemo(() => setorLuMap(luCur), [luCur]);
   const setoresFcLu = useMemo(() => mergeSetoresLu(setoresFc, luMap), [setoresFc, luMap]);
   const osmCur = osmFc && osmFc.codigo === mun ? osmFc.fc : null;
-  const luImage = luCur && luLayer !== 'none' ? { url: `/data/usosolo/${mun}_${luLayer}.webp`, coords: luCur.img.coords } : null;
+  const luImage = luCur && luLayer !== 'none' ? { url: bp(`/data/usosolo/${mun}_${luLayer}.webp`), coords: luCur.img.coords } : null;
   const en = locale === 'en';
   const osmLbl = useMemo(() => osmLabels(locale === 'en'), [locale]);
   const setorScaleNow = useMemo(() => setorScale(setoresFcLu, setorMetric), [setoresFcLu, setorMetric]);
@@ -302,10 +303,11 @@ export function ProjetaApp() {
             <p className="hidden md:block text-primary-100 text-sm">{t('app.subtitle')}</p>
           </div>
           <div className="hidden md:flex items-center gap-2">
-            <a href={locale === 'en' ? '/en/3d' : '/pt/3d'} className="px-2 py-1 rounded bg-amber-400 text-primary-900 text-sm font-bold shadow-sm hover:bg-amber-300" data-testid="nav-3d">{t('nav3d')}</a>
-            <a href={locale === 'en' ? '/en/about' : '/pt/sobre'} className="text-sm underline underline-offset-2">{t('about.nav')}</a>
-            <a href={locale === 'en' ? '/en/como-calculamos' : '/pt/como-calculamos'} className="text-sm underline underline-offset-2">{t('panel.how')}</a>
-            <a href={locale === 'pt' ? '/en' : '/'} className="px-2 py-1 rounded bg-white/15 font-semibold" hrefLang={other}>
+            <a href={locale === 'en' ? bp('/en/3d') : bp('/pt/3d')} className="px-2 py-1 rounded bg-amber-400 text-primary-900 text-sm font-bold shadow-sm hover:bg-amber-300" data-testid="nav-3d">{t('nav3d')}</a>
+            <a href={locale === 'en' ? bp('/en/about') : bp('/pt/sobre')} className="text-sm underline underline-offset-2">{t('about.nav')}</a>
+            <a href={locale === 'en' ? bp('/en/como-calculamos') : bp('/pt/como-calculamos')} className="text-sm underline underline-offset-2">{t('panel.how')}</a>
+            <a href={PUBLICATIONS_URL} className="text-sm underline underline-offset-2" data-testid="nav-pubs">{t('navPubs')}</a>
+            <a href={locale === 'pt' ? bp('/en') : bp('/')} className="px-2 py-1 rounded bg-white/15 font-semibold" hrefLang={other}>
               {other.toUpperCase()}
             </a>
           </div>
@@ -679,10 +681,11 @@ export function ProjetaApp() {
               </button>
             ))}
           </div>
-          <a href={locale === 'en' ? '/en/3d' : '/pt/3d'} className="flex items-center min-h-11 text-primary-700 font-semibold underline underline-offset-2" data-testid="mobile-nav-3d">{t('nav3d')}</a>
-          <a href={locale === 'en' ? '/en/about' : '/pt/sobre'} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('about.nav')}</a>
-          <a href={locale === 'en' ? '/en/como-calculamos' : '/pt/como-calculamos'} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('panel.how')}</a>
-          <a href={locale === 'pt' ? '/en' : '/'} className="flex items-center justify-center min-h-11 rounded-lg bg-gray-100 font-semibold" hrefLang={other}>{other.toUpperCase()}</a>
+          <a href={locale === 'en' ? bp('/en/3d') : bp('/pt/3d')} className="flex items-center min-h-11 text-primary-700 font-semibold underline underline-offset-2" data-testid="mobile-nav-3d">{t('nav3d')}</a>
+          <a href={locale === 'en' ? bp('/en/about') : bp('/pt/sobre')} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('about.nav')}</a>
+          <a href={locale === 'en' ? bp('/en/como-calculamos') : bp('/pt/como-calculamos')} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('panel.how')}</a>
+          <a href={PUBLICATIONS_URL} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2" data-testid="mobile-nav-pubs">{t('navPubs')}</a>
+          <a href={locale === 'pt' ? bp('/en') : bp('/')} className="flex items-center justify-center min-h-11 rounded-lg bg-gray-100 font-semibold" hrefLang={other}>{other.toUpperCase()}</a>
           <p className="text-xs text-gray-600 pt-2">{t('app.funding')}</p>
         </div>
       </BottomSheet>
@@ -728,9 +731,10 @@ export function ProjetaApp() {
           <p className="text-base font-semibold">{t('app.title')}</p>
           <p>{t('about.lead')}</p>
           <p className="text-gray-600">{t('app.funding')}</p>
-          <a href={locale === 'en' ? '/en/3d' : '/pt/3d'} className="flex items-center min-h-11 text-primary-700 font-semibold underline underline-offset-2" data-testid="mobile-nav-3d">{t('nav3d')}</a>
-          <a href={locale === 'en' ? '/en/about' : '/pt/sobre'} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('about.nav')}</a>
-          <a href={locale === 'en' ? '/en/como-calculamos' : '/pt/como-calculamos'} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('panel.how')}</a>
+          <a href={locale === 'en' ? bp('/en/3d') : bp('/pt/3d')} className="flex items-center min-h-11 text-primary-700 font-semibold underline underline-offset-2" data-testid="mobile-nav-3d">{t('nav3d')}</a>
+          <a href={locale === 'en' ? bp('/en/about') : bp('/pt/sobre')} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('about.nav')}</a>
+          <a href={locale === 'en' ? bp('/en/como-calculamos') : bp('/pt/como-calculamos')} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2">{t('panel.how')}</a>
+          <a href={PUBLICATIONS_URL} className="flex items-center min-h-11 text-primary-700 underline underline-offset-2" data-testid="mobile-nav-pubs">{t('navPubs')}</a>
         </div>
       </BottomSheet>
     </div>
@@ -850,7 +854,7 @@ function SetoresPanel({ t, fmt, locale, setores, top, total, metric, setMetric }
         )}
       </div>
       <p className="text-[11px] text-gray-500">{t('setores.source')}</p>
-      <a href={`${locale === 'en' ? '/en' : '/pt'}/como-calculamos#setores`} className="text-xs text-primary-700 underline">{t('setores.panel.method')}</a>
+      <a href={`${locale === 'en' ? bp('/en') : bp('/pt')}/como-calculamos#setores`} className="text-xs text-primary-700 underline">{t('setores.panel.method')}</a>
     </div>
   );
 }
@@ -899,10 +903,10 @@ function MunPanel(props: any) {
             <button key={id} onClick={() => setSub(id)} data-testid={`panel-tab-${id}`} className={`px-2 py-1 rounded whitespace-nowrap ${sub === id ? 'bg-primary-100 text-primary-800' : ''}`}>{t(`panel.${id}`)}</button>
           ))}
         </div>
-        <a href={`${locale === 'en' ? '/en' : '/pt'}/3d?m=${detail.codigo}`} className="inline-block mt-2 mr-2 px-2 py-1 rounded bg-amber-400 text-primary-900 text-xs font-bold" data-testid="panel-ver-3d">{t('panel.ver3d')}</a>
-        <a href={`${locale === 'en' ? '/en' : '/pt'}/relatorio?municipio=${detail.codigo}`} className="text-xs text-primary-700 underline">{locale === 'en' ? 'PDF report' : 'Relatório PDF'}</a>
+        <a href={`${locale === 'en' ? bp('/en') : bp('/pt')}/3d?m=${detail.codigo}`} className="inline-block mt-2 mr-2 px-2 py-1 rounded bg-amber-400 text-primary-900 text-xs font-bold" data-testid="panel-ver-3d">{t('panel.ver3d')}</a>
+        <a href={`${locale === 'en' ? bp('/en') : bp('/pt')}/relatorio?municipio=${detail.codigo}`} className="text-xs text-primary-700 underline">{locale === 'en' ? 'PDF report' : 'Relatório PDF'}</a>
         {' · '}
-        <a href={locale === 'en' ? '/en/como-calculamos' : '/pt/como-calculamos'} className="text-xs text-primary-700 underline">{t('panel.how')}</a>
+        <a href={locale === 'en' ? bp('/en/como-calculamos') : bp('/pt/como-calculamos')} className="text-xs text-primary-700 underline">{t('panel.how')}</a>
       </div>
       <div className="p-3 overflow-y-auto text-sm space-y-3">
         {detail.confianca === 'baixa' && (

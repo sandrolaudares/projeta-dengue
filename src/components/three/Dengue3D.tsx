@@ -8,6 +8,7 @@ import { useLocale } from 'next-intl';
 import { Area, ComposedChart, Line, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { MG_BBOX, SUSC_HEX, SUSC_TILES, buildProfileLine, haversine, heightAt, pointInRing, suscAt, terrariumGrid, type ProfilePoint } from '@/lib/terrain3d';
 import { OSM_CATS, OSM_COLORS, COMERCIAL_COLOR } from '@/lib/usosolo';
+import { bp } from '@/lib/base';
 
 declare global {
   interface Window { Cesium?: any; CESIUM_BASE_URL?: string; __dengue3d?: any }
@@ -30,15 +31,15 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{Diacrit
 
 function loadCesium(): Promise<any> {
   if (window.Cesium) return Promise.resolve(window.Cesium);
-  window.CESIUM_BASE_URL = '/cesium/';
+  window.CESIUM_BASE_URL = bp('/cesium/');
   if (!document.querySelector('link[data-cesium-css]')) {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = '/cesium/Widgets/widgets.css'; l.dataset.cesiumCss = '1';
+    l.rel = 'stylesheet'; l.href = bp('/cesium/Widgets/widgets.css'); l.dataset.cesiumCss = '1';
     document.head.appendChild(l);
   }
   return new Promise((res, rej) => {
     const s = document.createElement('script');
-    s.src = '/cesium/Cesium.js'; s.async = true;
+    s.src = bp('/cesium/Cesium.js'); s.async = true;
     s.onload = () => res(window.Cesium); s.onerror = rej;
     document.head.appendChild(s);
   });
@@ -192,10 +193,10 @@ export function Dengue3D() {
 
   // dados estáticos
   useEffect(() => {
-    fetch('/data/municipios.json').then((r) => r.json()).then((a: Mun[]) => setMuns(a.map((m) => ({ ...m, codigo: String(m.codigo).slice(0, 6) })).sort((x, y) => x.nome.localeCompare(y.nome, 'pt'))));
-    fetch('/data/3d/stats.json').then((r) => r.json()).then(setStats).catch(() => setStats({}));
-    fetch('/data/3d/google3d.json').then((r) => r.json()).then(setG3dCov).catch(() => setG3dCov({}));
-    fetch('/data/3d/mg_outline.json').then((r) => r.json()).then((f) => setRing(f.geometry.coordinates[0]));
+    fetch(bp('/data/municipios.json')).then((r) => r.json()).then((a: Mun[]) => setMuns(a.map((m) => ({ ...m, codigo: String(m.codigo).slice(0, 6) })).sort((x, y) => x.nome.localeCompare(y.nome, 'pt'))));
+    fetch(bp('/data/3d/stats.json')).then((r) => r.json()).then(setStats).catch(() => setStats({}));
+    fetch(bp('/data/3d/google3d.json')).then((r) => r.json()).then(setG3dCov).catch(() => setG3dCov({}));
+    fetch(bp('/data/3d/mg_outline.json')).then((r) => r.json()).then((f) => setRing(f.geometry.coordinates[0]));
     const p = new URLSearchParams(window.location.search).get('m');
     if (p && /^\d{6,7}$/.test(p)) setSel(p.slice(0, 6));
   }, []);
@@ -203,7 +204,7 @@ export function Dengue3D() {
   // viewer: abre no globo (vista do espaço), depois voa até MG
   useEffect(() => {
     let dead = false;
-    const tokenP = fetch('/api/cesium-token', { cache: 'no-store' }).then((r) => r.json()).then((j) => (typeof j.token === 'string' ? j.token : null)).catch(() => null);
+    const tokenP = fetch(bp('/api/cesium-token'), { cache: 'no-store' }).then((r) => r.json()).then((j) => (typeof j.token === 'string' ? j.token : null)).catch(() => null);
     Promise.all([loadCesium(), tokenP]).then(([C, token]) => {
       if (dead || !box.current) return;
       tokenRef.current = token;
@@ -394,13 +395,13 @@ export function Dengue3D() {
     ['mun', 'osm', 'cnes', 'alta', 'tour'].forEach((k) => ds.current[k].entities.removeAll());
     setStops(null);
     flyToMun(sel);
-    fetch(`/data/limites/${sel}.json`).then((r) => r.json()).then((f) => {
+    fetch(bp(`/data/limites/${sel}.json`)).then((r) => r.json()).then((f) => {
       if (dead) return;
       const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
       for (const p of polys) ds.current.mun.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArray(p[0].flat()), width: 4, clampToGround: true, classificationType: C.ClassificationType.BOTH, material: C.Color.fromCssColorString('#dc2626') } });
     }).catch(() => {});
     const pin = (color: string, size: number) => ({ pixelSize: size, color: C.Color.fromCssColorString(color), outlineColor: C.Color.WHITE, outlineWidth: 1.5, ...ground(C), scaleByDistance: new C.NearFarScalar(2000, 1.2, 60000, 0.45) });
-    fetch(`/data/osm/${sel}.json`).then((r) => (r.ok ? r.json() : null)).then((fc) => {
+    fetch(bp(`/data/osm/${sel}.json`)).then((r) => (r.ok ? r.json() : null)).then((fc) => {
       if (dead || !fc) return;
       for (const f of fc.features) {
         const k = f.properties.k;
@@ -413,13 +414,13 @@ export function Dengue3D() {
       }
       setState('osm', ds.current.osm.entities.values.length);
     }).catch(() => {});
-    fetch(`/data/cnes/${sel}.json`).then((r) => (r.ok ? r.json() : null)).then((fc) => {
+    fetch(bp(`/data/cnes/${sel}.json`)).then((r) => (r.ok ? r.json() : null)).then((fc) => {
       if (dead || !fc) return;
       for (const f of fc.features) ds.current.cnes.entities.add({ name: f.properties.n, description: `CNES ${f.properties.c ?? ''} · ${f.properties.k ?? ''}`, position: C.Cartesian3.fromDegrees(...(f.geometry.coordinates as [number, number])), point: pin('#16a34a', 9) });
       setState('cnes', ds.current.cnes.entities.values.length);
     }).catch(() => {});
     // suscetibilidade alta/muito alta desenhada sobre as construções 3D (classificação do Cesium)
-    fetch(`/data/3d/alta/${sel}.json`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    fetch(bp(`/data/3d/alta/${sel}.json`)).then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (dead || !d) return;
       const col = C.Color.fromCssColorString('#ea580c').withAlpha(0.55);
       let n = 0;
@@ -429,7 +430,7 @@ export function Dengue3D() {
       }
       setState('alta', n);
     }).catch(() => {});
-    fetch(`/data/3d/tour/${sel}.json`).then((r) => (r.ok ? r.json() : { stops: [] })).then((d) => {
+    fetch(bp(`/data/3d/tour/${sel}.json`)).then((r) => (r.ok ? r.json() : { stops: [] })).then((d) => {
       if (dead) return;
       const ss: Stop[] = d.stops ?? [];
       setStops(ss); setState('stops', ss.length);
@@ -642,7 +643,7 @@ export function Dengue3D() {
     const near = muns.map((m) => ({ m, d: (m.lon - lon) ** 2 + (m.lat - lat) ** 2 })).sort((a, b) => a.d - b.d).slice(0, 6);
     for (const { m } of near) {
       let g = limCache.current.get(m.codigo);
-      if (!g) { try { g = (await (await fetch(`/data/limites/${m.codigo}.json`)).json()).geometry; limCache.current.set(m.codigo, g); } catch { continue; } }
+      if (!g) { try { g = (await (await fetch(bp(`/data/limites/${m.codigo}.json`))).json()).geometry; limCache.current.set(m.codigo, g); } catch { continue; } }
       if (pointInGeom(lon, lat, g)) return m;
     }
     return null;
@@ -680,8 +681,8 @@ export function Dengue3D() {
     const len = profile[profile.length - 1].d;
     return { len, min: Math.min(...hs), max: Math.max(...hs), smax: Math.max(...profile.map((p) => p.slope ?? 0)), hi: (profile.filter((p) => p.cls >= 4).length / profile.length) * 100 };
   }, [profile]);
-  const home = en ? '/en' : '/';
-  const how = en ? '/en/como-calculamos#d3' : '/pt/como-calculamos#d3';
+  const home = en ? bp('/en') : bp('/');
+  const how = en ? bp('/en/como-calculamos#d3') : bp('/pt/como-calculamos#d3');
   const cur = stops && tourOn ? stops[tourIdx] : null;
   const showDrop = q.trim().length >= 2 && (munMatches.length > 0 || geo.loading || geo.items.length > 0 || !!geo.msg);
 
@@ -692,9 +693,9 @@ export function Dengue3D() {
           <h1 className="text-base md:text-xl font-bold truncate">Dengue 3D — Minas Gerais</h1>
           <p className="hidden md:block text-xs text-primary-100">{L('Relevo, declividade e água: onde a água pode parar (hipótese de possíveis focos, não casos observados).', 'Terrain, slope and water: where water may pool (a hypothesis of possible breeding sites, not observed cases).')}</p>
         </div>
-        <a href={sel ? `${home}${home.endsWith('/') ? '' : '/'}?municipio=${sel}`.replace('//?', '/?') : home} className="text-sm underline underline-offset-2 whitespace-nowrap" data-testid="d3-back">{L('← Mapa 2D', '← 2D map')}</a>
+        <a href={sel ? `${home}?municipio=${sel}` : home} className="text-sm underline underline-offset-2 whitespace-nowrap" data-testid="d3-back">{L('← Mapa 2D', '← 2D map')}</a>
         <a href={how} className="hidden md:inline text-sm underline underline-offset-2">{L('Como calculamos', 'How we calculate')}</a>
-        <a href={`${en ? '/pt' : '/en'}/3d${sel ? `?m=${sel}` : ''}`} className="px-2 py-1 rounded bg-white/15 font-semibold text-sm">{en ? 'PT' : 'EN'}</a>
+        <a href={`${en ? bp('/pt') : bp('/en')}/3d${sel ? `?m=${sel}` : ''}`} className="px-2 py-1 rounded bg-white/15 font-semibold text-sm">{en ? 'PT' : 'EN'}</a>
       </header>
       <div className="relative flex-1 min-h-0">
         <div ref={box} className="absolute inset-0" data-testid="d3-viewer" />

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { bp } from '@/lib/base';
 
 export function Didactic() {
   const t = useTranslations();
@@ -12,8 +13,8 @@ export function Didactic() {
   const [bh, setBh] = useState<any>(null);
   const [meta, setMeta] = useState<any>(null);
   useEffect(() => {
-    fetch('/data/mun/310620.json').then((r) => r.json()).then(setBh).catch(() => setBh(null));
-    fetch('/data/metadata.json').then((r) => r.json()).then(setMeta).catch(() => setMeta(null));
+    fetch(bp('/data/mun/310620.json')).then((r) => r.json()).then(setBh).catch(() => setBh(null));
+    fetch(bp('/data/metadata.json')).then((r) => r.json()).then(setMeta).catch(() => setMeta(null));
   }, []);
   const en = locale === 'en';
   const chart = bh ? [
@@ -29,7 +30,7 @@ export function Didactic() {
     <article className="max-w-3xl mx-auto p-4 md:p-8 space-y-6">
       <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <Link href="/" className="font-semibold text-primary-700 underline underline-offset-2">{t('app.title')}</Link>
-        <a href={locale === 'en' ? '/en/about' : '/pt/sobre'} className="text-primary-700 underline underline-offset-2">{t('about.nav')}</a>
+        <a href={locale === 'en' ? bp('/en/about') : bp('/pt/sobre')} className="text-primary-700 underline underline-offset-2">{t('about.nav')}</a>
       </p>
       <h1 className="text-3xl font-bold">{t('how.title')}</h1>
       <p className="text-lg text-gray-700">{t('how.lead')}</p>
@@ -198,7 +199,7 @@ export function Didactic() {
           <li>{en ? 'The DEM is a surface model (it includes buildings and trees), so in dense centres “flat” and “valley floor” are approximate. Micro-drainage, culverts and storm drains are not represented.' : 'O MDE é um modelo de superfície (inclui prédios e árvores), então em centros densos “plano” e “fundo de vale” são aproximados. Microdrenagem, bueiros e galerias não estão representados.'}</li>
           <li>{en ? 'OpenStreetMap streams are uneven between municipalities; few streams means “not mapped”. The Cesium ion account is on the free community plan (non-commercial use, with monthly limits on streamed data; Google 3D Tiles are the heaviest). If the quota runs out, the page falls back to open terrain and basemaps.' : 'Os córregos do OpenStreetMap são desiguais entre municípios; poucos córregos quer dizer “não mapeado”. A conta do Cesium ion é do plano gratuito (uso não comercial, com limites mensais de dados transmitidos; o Google 3D Tiles é o mais pesado). Se a cota acabar, a página volta para relevo e mapas abertos.'}</li>
         </ul>
-        <p className="text-xs text-gray-600 mt-2">{en ? 'Sources' : 'Fontes'}: Copernicus DEM GLO-90 (© DLR/Airbus, ESA; AWS Open Data) · Cesium World Terrain, Cesium OSM Buildings and Google Photorealistic 3D Tiles (© Google) via Cesium ion · Bing Maps (© Microsoft) · Terrain Tiles (Mapzen/Tilezen, AWS Open Data) · ESA WorldCover 2021 v200 (CC BY 4.0) · JRC GHSL GHS-BUILT-S R2023A (CC BY 4.0) · © {en ? 'OpenStreetMap contributors' : 'colaboradores do OpenStreetMap'} (ODbL) · IBGE 2024 · CesiumJS (Apache 2.0). {en ? 'Funding' : 'Financiamento'}: FAPEMIG APQ-04929-26. <a href={en ? '/en/3d' : '/pt/3d'} className="text-primary-700 underline">{en ? 'Open Dengue 3D' : 'Abrir o Dengue 3D'}</a></p>
+        <p className="text-xs text-gray-600 mt-2">{en ? 'Sources' : 'Fontes'}: Copernicus DEM GLO-90 (© DLR/Airbus, ESA; AWS Open Data) · Cesium World Terrain, Cesium OSM Buildings and Google Photorealistic 3D Tiles (© Google) via Cesium ion · Bing Maps (© Microsoft) · Terrain Tiles (Mapzen/Tilezen, AWS Open Data) · ESA WorldCover 2021 v200 (CC BY 4.0) · JRC GHSL GHS-BUILT-S R2023A (CC BY 4.0) · © {en ? 'OpenStreetMap contributors' : 'colaboradores do OpenStreetMap'} (ODbL) · IBGE 2024 · CesiumJS (Apache 2.0). {en ? 'Funding' : 'Financiamento'}: FAPEMIG APQ-04929-26. <a href={en ? bp('/en/3d') : bp('/pt/3d')} className="text-primary-700 underline">{en ? 'Open Dengue 3D' : 'Abrir o Dengue 3D'}</a></p>
       </section>
 
       <section className="card">

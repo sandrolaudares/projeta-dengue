@@ -294,5 +294,7 @@
     "opacityHint": "Diminua para ver as ruas do OpenStreetMap por baixo.",
     "attr": "Mapa de ruas: © colaboradores do OpenStreetMap"
   },
-  "nav3d": "Dengue 3D"
+  "nav3d": "Dengue 3D",
+  "navPubs": "Publicações (em inglês)",
+  "pubsIntro": "Artigos científicos da linha de pesquisa CrossVirus/Crossgeo sobre dengue e saúde pública (página em inglês)."
 }

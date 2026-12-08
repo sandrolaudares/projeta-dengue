@@ -1,9 +1,10 @@
+import { bp } from '@/lib/base';
 // Utilidades do Dengue 3D: relevo sem token (Terrain Tiles/Terrarium, AWS Open Data), leitura das
 // classes de suscetibilidade dos tiles PNG e geometria de Minas Gerais.
 
 export const MG_BBOX = [-51.2, -23.0, -39.7, -14.1] as const; // W S E N
 export const TERRARIUM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
-export const SUSC_TILES = '/data/3d/tiles/{z}/{x}/{y}.png';
+export const SUSC_TILES = bp('/data/3d/tiles/{z}/{x}/{y}.png');
 export const SUSC_PALETTE: [number, number, number][] = [[237, 248, 177], [199, 233, 180], [65, 182, 196], [34, 94, 168], [8, 29, 88]];
 export const SUSC_HEX = SUSC_PALETTE.map(([r, g, b]) => `rgb(${r},${g},${b})`);
 
