@@ -110,13 +110,18 @@ export function haversine(a: [number, number], b: [number, number]) {
 
 export type ProfilePoint = { d: number; km: number; h: number | null; slope: number | null; cls: number; inMG: boolean; lon: number; lat: number };
 
-export async function buildProfile(a: [number, number], b: [number, number], ring: number[][], n = 160): Promise<ProfilePoint[]> {
-  const total = haversine(a, b);
+export async function buildProfileLine(path: [number, number][], ring: number[][], n = 160): Promise<ProfilePoint[]> {
+  const seg: number[] = [0];
+  for (let i = 1; i < path.length; i++) seg.push(seg[i - 1] + haversine(path[i - 1], path[i]));
+  const total = seg[seg.length - 1];
   const z = total < 4000 ? 13 : 12;
-  const pts = Array.from({ length: n + 1 }, (_, i) => {
-    const f = i / n;
-    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, f * total] as const;
-  });
+  const at = (d: number): [number, number] => {
+    let k = 1;
+    while (k < seg.length - 1 && seg[k] < d) k++;
+    const f = seg[k] === seg[k - 1] ? 0 : (d - seg[k - 1]) / (seg[k] - seg[k - 1]);
+    return [path[k - 1][0] + (path[k][0] - path[k - 1][0]) * f, path[k - 1][1] + (path[k][1] - path[k - 1][1]) * f];
+  };
+  const pts = Array.from({ length: n + 1 }, (_, i) => { const d = (i / n) * total; const [lon, lat] = at(d); return [lon, lat, d] as const; });
   const res = await Promise.all(pts.map(async ([lon, lat, d]) => {
     const inMG = pointInRing(lon, lat, ring);
     const [h, cls] = await Promise.all([heightAt(lon, lat, z), inMG ? suscAt(lon, lat) : Promise.resolve(0)]);
@@ -128,3 +133,5 @@ export async function buildProfile(a: [number, number], b: [number, number], rin
   }
   return res;
 }
+
+export const buildProfile = (a: [number, number], b: [number, number], ring: number[][], n = 160) => buildProfileLine([a, b], ring, n);

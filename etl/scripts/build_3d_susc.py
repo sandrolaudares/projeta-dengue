@@ -12,7 +12,8 @@ Entradas
   água    = 1 − distância/1000 m
   constr. = construído/30 %
 Classes 1–5: cortes em 0,2 / 0,4 / 0,6 / 0,8. É uma hipótese de onde a água pode parar, não caso
-observado. Saídas em public/data/3d: tiles/{z}/{x}/{y}.png (z5–z11, paleta), stats.json, tour.json.
+observado. Saídas em public/data/3d: tiles/{z}/{x}/{y}.png (z5–z11, paleta), stats.json. O tour da água e os polígonos
+de suscetibilidade alta saem de build_3d_tour.py.
 """
 from __future__ import annotations
 
@@ -232,19 +233,7 @@ def main():
             "hs": [round(W + (c + 0.5) * RES, 5), round(N - (r + 0.5) * RES, 5)],
         }
     (OUT / "stats.json").write_text(json.dumps(stats, separators=(",", ":")))
-    muns = {m_["codigo"][:6] if isinstance(m_["codigo"], str) else str(m_["codigo"])[:6]: m_ for m_ in json.loads((PUB / "municipios.json").read_text(encoding="utf-8"))}
-    best = {}
-    for code, st in stats.items():
-        mm = muns.get(code)
-        if not mm:
-            continue
-        score_m = c_bh[codes.index(code) + 1]
-        mac = mm.get("macro") or "?"
-        if mac not in best or score_m > best[mac][0]:
-            best[mac] = (score_m, code, mm.get("nome"))
-    tour = sorted(({"macro": k, "codigo": v[1], "nome": v[2], "hs": stats[v[1]]["hs"]} for k, v in best.items()), key=lambda t: -stats[t["codigo"]]["hs"][1])
-    (OUT / "tour.json").write_text(json.dumps(tour, ensure_ascii=False, separators=(",", ":")))
-    log("stats", len(stats), "tour", len(tour))
+    log("stats", len(stats))
     del built, hot, hi, bu, zz
     n, size = tiles(cls)
     meta = {"grade": "EPSG:4326 1/1200° (~90 m)", "pesos": {"plano": 0.35, "baixada": 0.30, "agua": 0.20, "construido": 0.15},
