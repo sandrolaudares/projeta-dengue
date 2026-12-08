@@ -68,6 +68,11 @@ function pointInGeom(lon: number, lat: number, g: any) {
   return polys.some((p: number[][][]) => pointInRing(lon, lat, p[0]));
 }
 
+/** Referência de altura inicial dos pontos/rótulos (até a posição ser ajustada ao relevo exagerado, ver efeito de reclamp). */
+function ground(C: any) {
+  return { heightReference: C.HeightReference.CLAMP_TO_GROUND };
+}
+
 export function Dengue3D() {
   const locale = useLocale();
   const en = locale === 'en';
@@ -122,6 +127,67 @@ export function Dengue3D() {
   const covered = (code: string | null) => !!code && g3dCov[code] != null && g3dCov[code] <= G3D_MAX_GE;
   const mode: 'google' | 'osm' | 'none' = b3d === 'none' ? 'none' : b3d === 'google' && sel && covered(sel) ? 'google' : 'osm';
 
+  // Grudar pontos na superfície VISÍVEL. O Cesium calcula a posição grudada (HeightReference) sem o exagero
+  // vertical — a malha exagerada só existe na GPU —, então com exagero > 1 os pontos ficam abaixo do relevo
+  // desenhado e, vistos de lado no sobrevoo, parecem flutuar. Além disso scene.sampleHeight(MostDetailed) às vezes
+  // devolve alturas absurdas (ex.: −3000 m) quando o globo está oculto (modo Google 3D) ou quando o raio bate nos
+  // próprios pontos. Solução: amostrar a altura do terreno (Cesium.sampleTerrainMostDetailed, sem depender do
+  // globo estar visível) uma vez por ponto e posicionar o ponto em (altura − relativa) × exagero + relativa,
+  // a mesma fórmula que o Cesium usa para exagerar o relevo e os 3D Tiles, com referência de altura NONE.
+  // Ao mudar o exagero, as posições são recalculadas na hora a partir das alturas guardadas.
+  const terrH = useRef(new WeakMap<any, { lon: number; lat: number; h: number | null }>());
+  useEffect(() => {
+    const C = window.Cesium; const v = V.current;
+    if (!ready || !C || !v || intro !== 'done') return;
+    let dead = false; let busy = false;
+    const apply = () => {
+      const ex = v.scene.verticalExaggeration ?? 1; const rel = v.scene.verticalExaggerationRelativeHeight ?? 0;
+      let n = 0;
+      for (const k of ['osm', 'cnes', 'pin', 'tour', 'prof']) {
+        const d = ds.current[k]; if (!d) continue;
+        for (const e of d.entities.values) {
+          const c = terrH.current.get(e);
+          if (!c || c.h == null) continue;
+          const h = (c.h - rel) * ex + rel;
+          for (const g of [e.point, e.label, e.billboard]) if (g && g.heightReference) g.heightReference = C.HeightReference.NONE;
+          e.position = C.Cartesian3.fromDegrees(c.lon, c.lat, h); n++;
+        }
+      }
+      setState('reclamped', n);
+    };
+    const tick = async () => {
+      if (dead || busy || !V.current) return;
+      busy = true;
+      try {
+        const fresh: { e: any; c: { lon: number; lat: number; h: number | null } }[] = [];
+        for (const k of ['osm', 'cnes', 'pin', 'tour', 'prof']) {
+          const d = ds.current[k]; if (!d) continue;
+          for (const e of d.entities.values) {
+            if (!e.position || (!e.point && !e.label && !e.billboard) || terrH.current.has(e)) continue;
+            const p = e.position.getValue(v.clock.currentTime); if (!p) continue;
+            const cg = C.Cartographic.fromCartesian(p);
+            const c = { lon: C.Math.toDegrees(cg.longitude), lat: C.Math.toDegrees(cg.latitude), h: null as number | null };
+            terrH.current.set(e, c); fresh.push({ e, c });
+          }
+        }
+        if (fresh.length) {
+          const tp = v.terrainProvider;
+          const cs = fresh.map((x) => C.Cartographic.fromDegrees(x.c.lon, x.c.lat));
+          let res: any[] = cs;
+          try { res = await C.sampleTerrainMostDetailed(tp, cs); } catch { res = cs; }
+          fresh.forEach((x, i) => { const h = res[i] && res[i].height; x.c.h = h != null && isFinite(h) ? h : null; });
+          // tenta de novo mais tarde os que falharam (terreno ainda carregando)
+          for (const x of fresh) if (x.c.h == null) terrH.current.delete(x.e);
+        }
+        apply(); // mesmo se o efeito foi reiniciado (exagero/modo), grava as posições com o exagero atual da cena
+      } finally { busy = false; }
+    };
+    apply(); // exagero mudou: reposiciona já com as alturas guardadas
+    tick();
+    const timer = setInterval(tick, 3000);
+    return () => { dead = true; clearInterval(timer); };
+  }, [ready, intro, exag, mode, sel]);
+
   const setState = (k: string, v: any) => { if (window.__dengue3d) window.__dengue3d.state[k] = v; };
 
   // dados estáticos
@@ -150,7 +216,7 @@ export function Dengue3D() {
       });
       V.current = viewer;
       const sc = viewer.scene;
-      sc.globe.depthTestAgainstTerrain = false;
+      sc.globe.depthTestAgainstTerrain = true; // pontos e linhas não aparecem através das montanhas
       sc.globe.enableLighting = true;
       sc.globe.baseColor = C.Color.fromCssColorString('#dfe6ea');
       sc.verticalExaggeration = 1.5;
@@ -255,7 +321,16 @@ export function Dengue3D() {
     v.shadows = shadows;
     v.terrainShadows = shadows ? C.ShadowMode.ENABLED : C.ShadowMode.DISABLED;
   }, [hour, shadows, ready]);
-  useEffect(() => { if (ds.current.osm) { ds.current.osm.show = showPts; ds.current.cnes.show = showPts; } }, [showPts, ready]);
+  // Durante qualquer sobrevoo (tour da água ou órbita) os pontos somem; voltam quando o sobrevoo termina.
+  const flying = tourOn || orbiting;
+  useEffect(() => {
+    if (!ds.current.osm) return;
+    ds.current.osm.show = showPts && !flying;
+    ds.current.cnes.show = showPts && !flying;
+    ds.current.pin.show = !flying;
+    for (const e of ds.current.tour.entities.values) if (e.label) e.label.show = !flying;
+    setState('pointsHidden', flying);
+  }, [flying, showPts, ready, stops]);
 
   // edifícios e malha 3D do Cesium: Google Photorealistic 3D Tiles (padrão onde há cobertura) ou Cesium OSM Buildings
   useEffect(() => {
@@ -269,6 +344,7 @@ export function Dengue3D() {
       try {
         const ts = k === 'google' ? await C.Cesium3DTileset.fromIonAssetId(2275207, { maximumScreenSpaceError: mobile ? 32 : 16 }) : await C.createOsmBuildingsAsync();
         if (dead || !V.current) return null;
+        ts.enableCollision = true; // necessário para HeightReference grudar pontos/rótulos nos 3D Tiles (Google e OSM Buildings)
         sc.primitives.add(ts); tilesets.current[k] = ts; setState('tileset_' + k, 'loaded');
         return ts;
       } catch (e) {
@@ -323,7 +399,7 @@ export function Dengue3D() {
       const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
       for (const p of polys) ds.current.mun.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArray(p[0].flat()), width: 4, clampToGround: true, classificationType: C.ClassificationType.BOTH, material: C.Color.fromCssColorString('#dc2626') } });
     }).catch(() => {});
-    const pin = (color: string, size: number) => ({ pixelSize: size, color: C.Color.fromCssColorString(color), outlineColor: C.Color.WHITE, outlineWidth: 1.5, heightReference: C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY, scaleByDistance: new C.NearFarScalar(2000, 1.2, 60000, 0.45) });
+    const pin = (color: string, size: number) => ({ pixelSize: size, color: C.Color.fromCssColorString(color), outlineColor: C.Color.WHITE, outlineWidth: 1.5, ...ground(C), scaleByDistance: new C.NearFarScalar(2000, 1.2, 60000, 0.45) });
     fetch(`/data/osm/${sel}.json`).then((r) => (r.ok ? r.json() : null)).then((fc) => {
       if (dead || !fc) return;
       for (const f of fc.features) {
@@ -359,7 +435,7 @@ export function Dengue3D() {
       setStops(ss); setState('stops', ss.length);
       ss.forEach((s, i) => {
         if (s.p.length >= 2) ds.current.tour.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArray(s.p.flat()), width: 5, clampToGround: true, classificationType: C.ClassificationType.BOTH, material: C.Color.fromCssColorString('#0284c7') } });
-        ds.current.tour.entities.add({ name: `${i + 1}`, position: C.Cartesian3.fromDegrees(s.c[0], s.c[1]), label: { text: String(i + 1), font: 'bold 14px sans-serif', fillColor: C.Color.WHITE, outlineColor: C.Color.fromCssColorString('#0369a1'), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, heightReference: C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY, pixelOffset: new C.Cartesian2(0, -12), scaleByDistance: new C.NearFarScalar(1500, 1.2, 40000, 0.5) } });
+        ds.current.tour.entities.add({ name: `${i + 1}`, position: C.Cartesian3.fromDegrees(s.c[0], s.c[1]), label: { text: String(i + 1), font: 'bold 14px sans-serif', fillColor: C.Color.WHITE, outlineColor: C.Color.fromCssColorString('#0369a1'), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, ...ground(C), scaleByDistance: new C.NearFarScalar(1500, 1.2, 40000, 0.5) } });
       });
     }).catch(() => setStops([]));
     setState('selected', sel);
@@ -483,7 +559,7 @@ export function Dengue3D() {
       const ll: [number, number] = [C.Math.toDegrees(cg.longitude), C.Math.toDegrees(cg.latitude)];
       if (!pointInRing(ll[0], ll[1], ring)) { setProfMsg(L('Esse ponto está fora de Minas Gerais. O perfil só funciona dentro de MG.', 'That point is outside Minas Gerais. The profile only works inside MG.')); return; }
       profilePts.current.push(ll);
-      ds.current.prof.entities.add({ position: C.Cartesian3.fromDegrees(ll[0], ll[1]), point: { pixelSize: 10, color: C.Color.BLACK, outlineColor: C.Color.WHITE, outlineWidth: 2, heightReference: C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY }, label: { text: profilePts.current.length === 1 ? 'A' : 'B', font: 'bold 14px sans-serif', pixelOffset: new C.Cartesian2(0, -18), heightReference: C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY, fillColor: C.Color.BLACK, outlineColor: C.Color.WHITE, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE } });
+      ds.current.prof.entities.add({ position: C.Cartesian3.fromDegrees(ll[0], ll[1]), point: { pixelSize: 10, color: C.Color.BLACK, outlineColor: C.Color.WHITE, outlineWidth: 2, ...ground(C) }, label: { text: profilePts.current.length === 1 ? 'A' : 'B', font: 'bold 14px sans-serif', pixelOffset: new C.Cartesian2(0, -18), ...ground(C), fillColor: C.Color.BLACK, outlineColor: C.Color.WHITE, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE } });
       if (profilePts.current.length === 1) { setProfMsg(L('Agora clique no ponto final (B).', 'Now click the end point (B).')); return; }
       const [a, b] = profilePts.current;
       setProfMsg(L('Calculando perfil…', 'Computing profile…'));
@@ -579,7 +655,7 @@ export function Dengue3D() {
     const a: Addr = { ...it, cls, mun: m?.nome ?? null, munCode: m?.codigo ?? null };
     setAddr(a); setState('addr', { label: it.label, cls, mun: a.mun });
     ds.current.pin.entities.removeAll();
-    ds.current.pin.entities.add({ name: it.label, position: C.Cartesian3.fromDegrees(it.lon, it.lat), point: { pixelSize: 14, color: C.Color.fromCssColorString('#e11d48'), outlineColor: C.Color.WHITE, outlineWidth: 3, heightReference: C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY }, label: { text: it.label.split(',')[0], font: 'bold 13px sans-serif', fillColor: C.Color.BLACK, outlineColor: C.Color.WHITE, outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, -24), heightReference: C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
+    ds.current.pin.entities.add({ name: it.label, position: C.Cartesian3.fromDegrees(it.lon, it.lat), point: { pixelSize: 14, color: C.Color.fromCssColorString('#e11d48'), outlineColor: C.Color.WHITE, outlineWidth: 3, ...ground(C) }, label: { text: it.label.split(',')[0], font: 'bold 13px sans-serif', fillColor: C.Color.BLACK, outlineColor: C.Color.WHITE, outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, -24), ...ground(C) } });
     const diag = it.bbox ? haversine([it.bbox[0], it.bbox[1]], [it.bbox[2], it.bbox[3]]) : 400;
     const r = Math.max(250, Math.min(6000, diag / 2));
     await new Promise<void>((res) => v.camera.flyToBoundingSphere(new C.BoundingSphere(C.Cartesian3.fromDegrees(it.lon, it.lat, (h ?? 700) * exag), r), { offset: new C.HeadingPitchRange(C.Math.toRadians(15), C.Math.toRadians(-35), r * 3.2), duration: 3, complete: res, cancel: res }));
@@ -720,6 +796,7 @@ export function Dengue3D() {
                       {cur.p.length >= 2 && <button className="btn-3d" onClick={() => stopProfileAlong(cur)} data-testid="d3-stop-profile">{L('📈 Perfil de elevação ao longo do trecho', '📈 Elevation profile along the stretch')}</button>}
                     </div>
                   )}
+                  <p className="text-[11px] text-gray-600" data-testid="d3-tour-hide-note">{L('Os pontos (CNES, pontos de risco OSM, pin de endereço e números das paradas) ficam ocultos durante o sobrevoo e voltam quando ele para.', 'Points (CNES, OSM risk points, address pin and stop numbers) are hidden during the flyover and return when it stops.')}</p>
                   <p className="text-[11px] text-gray-500">{L('Paradas geradas de OSM (cursos d’água), ESA WorldCover (lagos) e da suscetibilidade; rio abaixo, na ordem do OSM.', 'Stops come from OSM waterways, ESA WorldCover (lakes) and the susceptibility layer; downstream, in OSM order.')}</p>
                 </>
               )}
