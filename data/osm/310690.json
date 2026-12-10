@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[-43.09668,-21.73799]},"properties":{"k":"posto"}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-43.06447,-21.7178]},"properties":{"k":"onibus"}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-43.05617,-21.70974]},"properties":{"k":"cemiterio"}}]}
