@@ -157,7 +157,7 @@ Se usar este projeto em pesquisa ou publicações, cite:
 
 ## 📄 Licença
 
-[A definir pelo autor]
+MIT. Copyright (c) 2026 Sandro Laudares. Texto em [LICENSE](LICENSE).
 
 ## 👥 Autores
 

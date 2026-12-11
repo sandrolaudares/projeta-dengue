@@ -85,4 +85,4 @@ N-HiTS na origem 2024/25: WIS 23,06, MAE 11,02, cobertura 57,6 / 94,8 / 96,8%. T
 
 ## Referências
 
-Sebastianelli et al., Scientific Reports, 2024 (DIRE). Mazoni, Carvalho e Laudares, revisão de dez estudos espaciais de dengue no Brasil, 2005–2021. Bracher et al., 2021 (WIS).
+Sebastianelli et al., Scientific Reports, 2024 (artigo do ensemble que o DIRE segue). O DIRE (Disease Incidence and Resource Estimator) é uma plataforma de alerta precoce de dengue e malária para o Peru e o Brasil, com bolsa Wellcome à Universidade da Califórnia em San Diego. No Brasil, município; o painel também oferece a UF. Previsão mensal: mês corrente e até dois meses à frente. Modelos CatBoost, SVM e LSTM combinados por uma Random Forest. Incerteza em três classes relativas de confiança. Estimativas de recursos e custos. Código Apache-2.0, documentação CC BY 4.0. Mazoni, Carvalho e Laudares, revisão de dez estudos espaciais de dengue no Brasil, 2005–2021. Bracher et al., 2021 (WIS).

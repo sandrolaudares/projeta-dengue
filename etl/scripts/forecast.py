@@ -285,7 +285,7 @@ def catboost_predict(train, test, cols):
     pls.fit(Xs, train.casos)
     tr = pls.transform(Xs)
     te = pls.transform(scaler.transform(test[block].fillna(train[block].median())))
-    # top-10 by a quick lgb importance, kept raw (DIRE)
+    # top-10 by a quick lgb importance, kept raw
     quick, model = fit_predict(train, test, use)
     imp = pd.Series(model.feature_importances_, index=use).sort_values(ascending=False)
     top = list(imp.head(10).index)
